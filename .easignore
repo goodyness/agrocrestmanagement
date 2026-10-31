@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-ssr/
+logs/
+*.log
+.vscode/
+.idea/
+new_farm/**/node_modules/
+new_farm/**/.expo/
+new_farm/**/dist/
+new_farm/**/__pycache__/
+new_farm/**/.venv/
+new_farm/**/.pytest_cache/
+new_farm/backend/uploads/
