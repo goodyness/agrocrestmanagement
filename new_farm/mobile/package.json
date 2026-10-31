@@ -12,7 +12,6 @@
   "dependencies": {
     "@expo/metro-runtime": "~58.0.15",
     "@nozbe/watermelondb": "^0.27.1",
-    "@nozbe/with-observables": "^1.5.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/netinfo": "12.0.1",
     "@shopify/flash-list": "2.3.2",
@@ -47,6 +46,9 @@
     "jest-expo": "^58.0.13",
     "react-test-renderer": "^19.3.0",
     "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "@types/react": "~19.3.0"
   },
   "private": true,
   "jest": {
