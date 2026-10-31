@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "FarmOps Mobile",
+    "slug": "farm-ops-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#166534"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.farmops.mobile"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#166534"
+      },
+      "package": "com.farmops.mobile",
+      "usesCleartextTraffic": true,
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow FarmOps to take task and mortality evidence photos."
+        }
+      ],
+      "expo-asset"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "628c8a17-68cd-4b3e-80cc-67ca184b9c22"
+      }
+    }
+  }
+}
