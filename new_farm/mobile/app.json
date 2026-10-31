@@ -29,8 +29,7 @@
           "cameraPermission": "Allow FarmOps to take task and mortality evidence photos."
         }
       ],
-      "expo-asset",
-      "./plugins/withWatermelonDB.js"
+      "expo-asset"
     ],
     "extra": {
       "eas": {
