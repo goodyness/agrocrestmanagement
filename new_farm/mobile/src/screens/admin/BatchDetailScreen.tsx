@@ -2702,12 +2702,12 @@ export const BatchDetailScreen: React.FC<BatchDetailScreenProps> = ({
                   <TouchableOpacity
                     onPress={handleSaveClimateReading}
                     disabled={submittingClimate}
-                    style={styles.saveBtn}
+                    style={styles.confirmBtn}
                   >
                     {submittingClimate ? (
                       <ActivityIndicator size="small" color="#ffffff" />
                     ) : (
-                      <Text style={styles.saveBtnText}>Save Reading</Text>
+                      <Text style={styles.confirmBtnText}>Save Reading</Text>
                     )}
                   </TouchableOpacity>
                 </View>

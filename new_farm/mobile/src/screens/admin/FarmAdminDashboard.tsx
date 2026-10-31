@@ -3070,14 +3070,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#09090b',
   },
-  inputFieldLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#374151',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: 4,
-  },
   settingTextInput: {
     borderWidth: 1,
     borderColor: '#e5e7eb',

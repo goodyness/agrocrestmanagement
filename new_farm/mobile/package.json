@@ -50,6 +50,28 @@
   "overrides": {
     "@types/react": "~19.3.0"
   },
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "exclude": [
+          "@nozbe/watermelondb",
+          "@nozbe/simdjson"
+        ]
+      }
+    },
+    "install": {
+      "exclude": [
+        "@expo/metro-runtime",
+        "expo",
+        "expo-asset",
+        "expo-camera",
+        "expo-constants",
+        "expo-file-system",
+        "expo-image-manipulator",
+        "react-native"
+      ]
+    }
+  },
   "private": true,
   "jest": {
     "preset": "jest-expo",

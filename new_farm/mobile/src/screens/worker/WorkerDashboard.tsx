@@ -180,7 +180,7 @@ export const WorkerDashboard: React.FC<Props> = ({
     await networkSyncManager.triggerSync();
     if (token && farmId) {
       try {
-        const fetched = await getBatches(farmId, token);
+        const fetched = await getBatches(token, { farm_id: farmId });
         setApiBatches(fetched);
       } catch {
         // Safe offline fallback
@@ -195,7 +195,7 @@ export const WorkerDashboard: React.FC<Props> = ({
     loadTasks();
 
     if (token && farmId) {
-      getBatches(farmId, token)
+      getBatches(token, { farm_id: farmId })
         .then((batches) => setApiBatches(batches))
         .catch(() => {});
     }
@@ -284,6 +284,7 @@ export const WorkerDashboard: React.FC<Props> = ({
       initial_count: flock.initialCount,
       current_count: flock.currentCount,
       status: flock.status || 'active',
+      created_at: (flock as any).createdAt ? new Date((flock as any).createdAt).toISOString() : new Date().toISOString(),
     };
     setSelectedBatchDetail(fallbackBatch);
   };
