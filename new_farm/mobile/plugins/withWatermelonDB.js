@@ -1,32 +1,17 @@
-const { withProjectBuildGradle, withGradleProperties } = require('@expo/config-plugins');
+const { withProjectBuildGradle } = require('@expo/config-plugins');
 
 /**
  * Expo Config Plugin for WatermelonDB compatibility with AGP 8.0+
- * Ensures BuildConfig is generated for library subprojects (:nozbe_watermelondb).
+ * Ensures BuildConfig is generated for library subprojects without touching gradle.properties.
  */
 function withWatermelonDB(config) {
-  // 1. Enable buildconfig globally via gradle.properties
-  config = withGradleProperties(config, (modConfig) => {
-    const key = 'android.defaults.buildfeatures.buildconfig';
-    const exists = modConfig.modResults.some((item) => item.key === key);
-    if (!exists) {
-      modConfig.modResults.push({
-        type: 'property',
-        key,
-        value: 'true',
-      });
-    }
-    return modConfig;
-  });
-
-  // 2. Enable buildFeatures.buildConfig = true in all subprojects via root build.gradle
-  config = withProjectBuildGradle(config, (modConfig) => {
+  return withProjectBuildGradle(config, (modConfig) => {
     if (modConfig.modResults.language === 'groovy') {
       const injection = `
-allprojects {
-    afterEvaluate { project ->
-        if (project.hasProperty("android")) {
-            project.android {
+subprojects { subproject ->
+    afterEvaluate {
+        if (subproject.hasProperty("android")) {
+            subproject.android {
                 buildFeatures {
                     buildConfig = true
                 }
@@ -41,8 +26,6 @@ allprojects {
     }
     return modConfig;
   });
-
-  return config;
 }
 
 module.exports = withWatermelonDB;

@@ -7,7 +7,8 @@
     "relay": "node ../relay.cjs",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "postinstall": "node scripts/patch-watermelondb.js"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.15",
