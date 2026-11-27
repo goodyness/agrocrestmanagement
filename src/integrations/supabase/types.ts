@@ -2033,30 +2033,157 @@ export type Database = {
           },
         ]
       }
+      farm_manager_hidden_batches: {
+        Row: {
+          batch_id: string
+          created_at: string
+          created_by: string | null
+          manager_id: string
+        }
+        Insert: {
+          batch_id: string
+          created_at?: string
+          created_by?: string | null
+          manager_id: string
+        }
+        Update: {
+          batch_id?: string
+          created_at?: string
+          created_by?: string | null
+          manager_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farm_manager_hidden_batches_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "livestock_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farm_manager_hidden_batches_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "farm_managers"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      farm_manager_report_reminders: {
+        Row: {
+          admin_notified_at: string | null
+          auto_paused_at: string | null
+          manager_id: string
+          reminder_sent_at: string | null
+          report_month: string
+        }
+        Insert: {
+          admin_notified_at?: string | null
+          auto_paused_at?: string | null
+          manager_id: string
+          reminder_sent_at?: string | null
+          report_month: string
+        }
+        Update: {
+          admin_notified_at?: string | null
+          auto_paused_at?: string | null
+          manager_id?: string
+          reminder_sent_at?: string | null
+          report_month?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farm_manager_report_reminders_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "farm_managers"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      farm_manager_reports: {
+        Row: {
+          created_at: string
+          id: string
+          image_paths: string[]
+          manager_id: string
+          report_month: string
+          submitted_at: string
+          summary: string
+          updated_at: string
+          voice_note_duration_seconds: number | null
+          voice_note_path: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          image_paths?: string[]
+          manager_id: string
+          report_month: string
+          submitted_at?: string
+          summary?: string
+          updated_at?: string
+          voice_note_duration_seconds?: number | null
+          voice_note_path?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_paths?: string[]
+          manager_id?: string
+          report_month?: string
+          submitted_at?: string
+          summary?: string
+          updated_at?: string
+          voice_note_duration_seconds?: number | null
+          voice_note_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farm_manager_reports_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "farm_managers"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
       farm_managers: {
         Row: {
           active: boolean
+          auto_paused_for_month: string | null
           created_by: string | null
           onboarded_at: string
+          pause_reason: string | null
+          paused_at: string | null
           phone: string | null
           preferences: string
           profile_id: string
+          resumed_at: string | null
         }
         Insert: {
           active?: boolean
+          auto_paused_for_month?: string | null
           created_by?: string | null
           onboarded_at?: string
+          pause_reason?: string | null
+          paused_at?: string | null
           phone?: string | null
           preferences?: string
           profile_id: string
+          resumed_at?: string | null
         }
         Update: {
           active?: boolean
+          auto_paused_for_month?: string | null
           created_by?: string | null
           onboarded_at?: string
+          pause_reason?: string | null
+          paused_at?: string | null
           phone?: string | null
           preferences?: string
           profile_id?: string
+          resumed_at?: string | null
         }
         Relationships: [
           {
@@ -3040,6 +3167,7 @@ export type Database = {
           content: string
           created_at: string
           id: string
+          image_paths: string[]
           owner_id: string
           title: string
           updated_at: string
@@ -3048,6 +3176,7 @@ export type Database = {
           content: string
           created_at?: string
           id?: string
+          image_paths?: string[]
           owner_id: string
           title: string
           updated_at?: string
@@ -3056,6 +3185,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
+          image_paths?: string[]
           owner_id?: string
           title?: string
           updated_at?: string
@@ -5156,6 +5286,23 @@ export type Database = {
       is_farm_manager: { Args: never; Returns: boolean }
       is_partner: { Args: never; Returns: boolean }
       manager_can_read: { Args: { _created_at: string }; Returns: boolean }
+      manager_can_read_record: {
+        Args: { _batch_id: string; _created_at: string }
+        Returns: boolean
+      }
+      manager_can_read_sale: {
+        Args: { _batch_id: string; _created_at: string; _sale_id: string }
+        Returns: boolean
+      }
+      manager_has_pending_report: {
+        Args: { _manager_id?: string }
+        Returns: boolean
+      }
+      manager_is_active: { Args: never; Returns: boolean }
+      manager_required_report_month: {
+        Args: { _now?: string; _onboarded_at: string }
+        Returns: string
+      }
       market_create_order:
         | { Args: { _customer: Json; _items: Json }; Returns: Json }
         | {

@@ -1,5 +1,9 @@
 # Requested upgrades
-- [ ] Add post-onboarding mortality records for managers and dedicated pages with a dismissible left menu and analytics home.
+- [x] Add post-onboarding mortality records for managers and dedicated pages with a dismissible left menu and analytics home.
+- [x] Allow image uploads on farm manager notes.
+- [x] Add quick-fix button and modal for layer egg production records missing a crate price.
+- [x] Add admin manager detail view with per-batch visibility toggles enforced at database level (general + enabled batches visible, disabled batches hidden).
+- [x] Add mandatory end-of-month manager reports (text, photos, voice note) with blocking popup, styled SMTP reminder email, 5-day auto-pause + admin alert + resume, admin viewer/player, and admin email template tester.
 - [x] Fix malformed order email headers; verify published shop images load.
 - [x] Add admin Farm Managers creation/invitations and time-scoped read-only manager dashboard with own notes.
 - [x] Verify metrics, MIME formatting regression, deployed access policies and published shop images.

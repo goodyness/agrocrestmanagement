@@ -78,6 +78,20 @@
       "when": 1793953588449,
       "tag": "0010_manager_post_onboarding_mortality",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795800890623,
+      "tag": "0011_manager_batches_notes_media_monthly_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795801424408,
+      "tag": "0012_harden_manager_helpers_revoke_anon",
+      "breakpoints": true
     }
   ]
 }
