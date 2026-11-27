@@ -2074,6 +2074,7 @@ export type Database = {
           admin_notified_at: string | null
           auto_paused_at: string | null
           manager_id: string
+          prep_reminder_sent_at: string | null
           reminder_sent_at: string | null
           report_month: string
         }
@@ -2081,6 +2082,7 @@ export type Database = {
           admin_notified_at?: string | null
           auto_paused_at?: string | null
           manager_id: string
+          prep_reminder_sent_at?: string | null
           reminder_sent_at?: string | null
           report_month: string
         }
@@ -2088,6 +2090,7 @@ export type Database = {
           admin_notified_at?: string | null
           auto_paused_at?: string | null
           manager_id?: string
+          prep_reminder_sent_at?: string | null
           reminder_sent_at?: string | null
           report_month?: string
         }
@@ -2103,37 +2106,70 @@ export type Database = {
       }
       farm_manager_reports: {
         Row: {
+          additional_notes: string
+          crates_produced: number | null
           created_at: string
+          expected_profit: number | null
+          expense_breakdown: Json | null
           id: string
           image_paths: string[]
           manager_id: string
+          observations: string
+          pdf_emailed_at: string | null
+          pdf_path: string | null
+          period_days: number | null
           report_month: string
+          sales_breakdown: Json | null
           submitted_at: string
           summary: string
+          total_expenses: number | null
+          total_sales: number | null
           updated_at: string
           voice_note_duration_seconds: number | null
           voice_note_path: string | null
         }
         Insert: {
+          additional_notes?: string
+          crates_produced?: number | null
           created_at?: string
+          expected_profit?: number | null
+          expense_breakdown?: Json | null
           id?: string
           image_paths?: string[]
           manager_id: string
+          observations?: string
+          pdf_emailed_at?: string | null
+          pdf_path?: string | null
+          period_days?: number | null
           report_month: string
+          sales_breakdown?: Json | null
           submitted_at?: string
           summary?: string
+          total_expenses?: number | null
+          total_sales?: number | null
           updated_at?: string
           voice_note_duration_seconds?: number | null
           voice_note_path?: string | null
         }
         Update: {
+          additional_notes?: string
+          crates_produced?: number | null
           created_at?: string
+          expected_profit?: number | null
+          expense_breakdown?: Json | null
           id?: string
           image_paths?: string[]
           manager_id?: string
+          observations?: string
+          pdf_emailed_at?: string | null
+          pdf_path?: string | null
+          period_days?: number | null
           report_month?: string
+          sales_breakdown?: Json | null
           submitted_at?: string
           summary?: string
+          total_expenses?: number | null
+          total_sales?: number | null
           updated_at?: string
           voice_note_duration_seconds?: number | null
           voice_note_path?: string | null
