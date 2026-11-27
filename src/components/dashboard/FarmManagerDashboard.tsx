@@ -53,7 +53,7 @@ export default function FarmManagerDashboard({ user }: { user: User | null }) {
     if (!user) return [] as ManagerReportRow[];
     const { data, error } = await supabase.from('farm_manager_reports').select('*').eq('manager_id', user.id).order('report_month', { ascending: false });
     if (error) throw error;
-    return (data || []) as ManagerReportRow[];
+    return (data || []) as unknown as ManagerReportRow[];
   } });
 
   const dueMonth = access.data?.active ? requiredReportMonth(access.data.onboarded_at) : null;
@@ -125,7 +125,7 @@ export default function FarmManagerDashboard({ user }: { user: User | null }) {
         ) : mustSubmitReport && dueMonth && user ? (
           <Dialog open modal onOpenChange={() => { /* mandatory — cannot dismiss until submitted */ }}>
             <DialogContent
-              className="max-w-lg max-h-[90dvh] overflow-y-auto [&>button]:hidden"
+              className="max-w-2xl max-h-[90dvh] overflow-y-auto [&>button]:hidden"
               onEscapeKeyDown={(e) => e.preventDefault()}
               onPointerDownOutside={(e) => e.preventDefault()}
               onInteractOutside={(e) => e.preventDefault()}
@@ -133,7 +133,7 @@ export default function FarmManagerDashboard({ user }: { user: User | null }) {
               <DialogHeader>
                 <DialogTitle>Monthly report required — {formatReportMonth(dueMonth)}</DialogTitle>
                 <DialogDescription>
-                  Submit your {formatReportMonth(dueMonth)} report (summary, optional farm photos, and optional voice note) to unlock your dashboard.
+                  Submit your {formatReportMonth(dueMonth)} report (crates produced, total sales, total expenses, expected profit, observations, and additional notes) to generate your PDF and unlock your dashboard.
                   {daysLeft > 0
                     ? ` Access will pause automatically if not submitted within ${daysLeft} day${daysLeft === 1 ? '' : 's'}.`
                     : ' Please submit immediately to keep your access active.'}
@@ -141,6 +141,7 @@ export default function FarmManagerDashboard({ user }: { user: User | null }) {
               </DialogHeader>
               <MonthlyReportForm
                 userId={user.id}
+                managerName={access.data?.profiles?.name || 'Farm Manager'}
                 reportMonth={dueMonth}
                 onSubmitted={() => { reports.refetch(); records.refetch(); }}
               />
@@ -160,7 +161,12 @@ export default function FarmManagerDashboard({ user }: { user: User | null }) {
             {validSection === 'notes' && user ? (
               <ManagerNotes userId={user.id} />
             ) : validSection === 'reports' && user ? (
-              <ManagerReportsPage userId={user.id} reports={reports.data || []} onSubmitted={() => reports.refetch()} />
+              <ManagerReportsPage
+                userId={user.id}
+                managerName={access.data?.profiles?.name || 'Farm Manager'}
+                reports={reports.data || []}
+                onSubmitted={() => reports.refetch()}
+              />
             ) : records.isLoading ? (
               <div className="py-16 text-center text-muted-foreground">Loading records…</div>
             ) : records.isError ? (

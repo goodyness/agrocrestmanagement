@@ -6,12 +6,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Card, CardContent } from '@/components/ui/card';
-import { AlertTriangle, FileText, Layers, ShieldCheck, UserRoundCheck, Volume2 } from 'lucide-react';
+import { AlertTriangle, FileText, Layers, ShieldCheck, UserRoundCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { formatReportMonth, requiredReportMonth } from '@/lib/managerMonthlyReport';
+import { formatReportMonth, requiredReportMonth, type ManagerReportRow } from '@/lib/managerMonthlyReport';
 import { getSignedManagerMediaUrls } from '@/lib/managerMedia';
+import MonthlyReportCard from '@/components/dashboard/manager/MonthlyReportCard';
 
 export interface AdminManagerRow {
   profile_id: string;
@@ -74,12 +74,16 @@ export default function ManagerDetailDialog({ manager, onClose, onToggleAccess }
         .eq('manager_id', manager!.profile_id)
         .order('report_month', { ascending: false });
       if (error) throw error;
-      return data || [];
+      return (data || []) as unknown as ManagerReportRow[];
     },
   });
 
   useEffect(() => {
-    const paths = (reports.data || []).flatMap(r => [...(r.image_paths || []), ...(r.voice_note_path ? [r.voice_note_path] : [])]);
+    const paths = (reports.data || []).flatMap(r => [
+      ...(r.image_paths || []),
+      ...(r.voice_note_path ? [r.voice_note_path] : []),
+      ...(r.pdf_path ? [r.pdf_path] : []),
+    ]);
     if (!paths.length) return;
     let cancelled = false;
     getSignedManagerMediaUrls(paths).then(urls => { if (!cancelled) setSignedUrls(prev => ({ ...prev, ...urls })); });
@@ -248,43 +252,13 @@ export default function ManagerDetailDialog({ manager, onClose, onToggleAccess }
               ) : (
                 <div className="space-y-3">
                   {reports.data.map(r => (
-                    <Card key={r.id}>
-                      <CardContent className="p-4 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h4 className="font-semibold text-sm">{formatReportMonth(r.report_month)}</h4>
-                          <Badge variant="secondary" className="text-xs">
-                            {format(new Date(r.submitted_at), 'dd MMM yyyy, HH:mm')}
-                          </Badge>
-                        </div>
-                        {r.summary && <p className="text-sm whitespace-pre-wrap break-words">{r.summary}</p>}
-                        {r.voice_note_path && (
-                          <div className="rounded-md border p-3 bg-muted/20 space-y-1.5">
-                            <p className="text-xs font-medium flex items-center gap-1.5 text-muted-foreground">
-                              <Volume2 className="h-3.5 w-3.5" /> Voice note
-                              {r.voice_note_duration_seconds ? ` (${Math.floor(r.voice_note_duration_seconds / 60)}:${String(r.voice_note_duration_seconds % 60).padStart(2, '0')})` : ''}
-                            </p>
-                            {signedUrls[r.voice_note_path] ? (
-                              <audio controls src={signedUrls[r.voice_note_path]} className="w-full" />
-                            ) : (
-                              <p className="text-xs text-muted-foreground">Loading audio…</p>
-                            )}
-                          </div>
-                        )}
-                        {(r.image_paths || []).length > 0 && (
-                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            {(r.image_paths || []).map(path =>
-                              signedUrls[path] ? (
-                                <button key={path} type="button" onClick={() => setLightboxUrl(signedUrls[path])} className="overflow-hidden rounded-md border aspect-video bg-muted">
-                                  <img src={signedUrls[path]} alt="Monthly report photo" className="h-full w-full object-cover" />
-                                </button>
-                              ) : (
-                                <div key={path} className="aspect-video rounded-md bg-muted animate-pulse" />
-                              )
-                            )}
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
+                    <MonthlyReportCard
+                      key={r.id}
+                      report={r}
+                      managerName={manager.profiles?.name || 'Farm Manager'}
+                      signedUrls={signedUrls}
+                      onOpenLightbox={setLightboxUrl}
+                    />
                   ))}
                 </div>
               )}

@@ -1,29 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { CheckCircle2, FileText, Volume2 } from 'lucide-react';
-import { format } from 'date-fns';
-import { currentCalendarMonth, formatReportMonth } from '@/lib/managerMonthlyReport';
+import { CheckCircle2, FileText } from 'lucide-react';
+import { currentCalendarMonth, formatReportMonth, type ManagerReportRow } from '@/lib/managerMonthlyReport';
 import { getSignedManagerMediaUrls } from '@/lib/managerMedia';
 import MonthlyReportForm from './MonthlyReportForm';
+import MonthlyReportCard from './MonthlyReportCard';
 
-export interface ManagerReportRow {
-  id: string;
-  report_month: string;
-  summary: string;
-  image_paths: string[];
-  voice_note_path: string | null;
-  voice_note_duration_seconds: number | null;
-  submitted_at: string;
-}
+export type { ManagerReportRow };
 
 export default function ManagerReportsPage({
   userId,
+  managerName,
   reports,
   onSubmitted,
 }: {
   userId: string;
+  managerName: string;
   reports: ManagerReportRow[];
   onSubmitted: () => void;
 }) {
@@ -33,7 +26,11 @@ export default function ManagerReportsPage({
   const hasThisMonth = reports.some(r => r.report_month === thisMonth);
 
   useEffect(() => {
-    const paths = reports.flatMap(r => [...(r.image_paths || []), ...(r.voice_note_path ? [r.voice_note_path] : [])]);
+    const paths = reports.flatMap(r => [
+      ...(r.image_paths || []),
+      ...(r.voice_note_path ? [r.voice_note_path] : []),
+      ...(r.pdf_path ? [r.pdf_path] : []),
+    ]);
     if (!paths.length) return;
     let cancelled = false;
     getSignedManagerMediaUrls(paths).then(urls => { if (!cancelled) setSignedUrls(prev => ({ ...prev, ...urls })); });
@@ -45,7 +42,7 @@ export default function ManagerReportsPage({
       <div>
         <h2 className="text-xl font-semibold">Monthly Reports</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Submit your end-of-month summary with farm photos and an optional voice note for the admin.
+          Submit your structured end-of-month report on month-end night. A neat PDF is generated automatically and emailed to both you and the admin.
         </p>
       </div>
 
@@ -55,7 +52,7 @@ export default function ManagerReportsPage({
             <CardTitle className="text-base">Submit {formatReportMonth(thisMonth)} report</CardTitle>
           </CardHeader>
           <CardContent>
-            <MonthlyReportForm userId={userId} reportMonth={thisMonth} onSubmitted={onSubmitted} />
+            <MonthlyReportForm userId={userId} managerName={managerName} reportMonth={thisMonth} onSubmitted={onSubmitted} />
           </CardContent>
         </Card>
       ) : (
@@ -75,41 +72,13 @@ export default function ManagerReportsPage({
         ) : (
           <div className="space-y-4">
             {reports.map(r => (
-              <Card key={r.id}>
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="font-semibold">{formatReportMonth(r.report_month)}</h4>
-                    <Badge variant="secondary">Submitted {format(new Date(r.submitted_at), 'dd MMM yyyy, HH:mm')}</Badge>
-                  </div>
-                  {r.summary && <p className="text-sm whitespace-pre-wrap break-words">{r.summary}</p>}
-                  {r.voice_note_path && (
-                    <div className="rounded-md border p-3 bg-muted/20 space-y-1">
-                      <p className="text-xs font-medium flex items-center gap-1.5 text-muted-foreground">
-                        <Volume2 className="h-3.5 w-3.5" /> Voice note
-                        {r.voice_note_duration_seconds ? ` (${Math.floor(r.voice_note_duration_seconds / 60)}:${String(r.voice_note_duration_seconds % 60).padStart(2, '0')})` : ''}
-                      </p>
-                      {signedUrls[r.voice_note_path] ? (
-                        <audio controls src={signedUrls[r.voice_note_path]} className="w-full" />
-                      ) : (
-                        <p className="text-xs text-muted-foreground">Loading audio…</p>
-                      )}
-                    </div>
-                  )}
-                  {(r.image_paths || []).length > 0 && (
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {(r.image_paths || []).map(path =>
-                        signedUrls[path] ? (
-                          <button key={path} type="button" onClick={() => setLightboxUrl(signedUrls[path])} className="overflow-hidden rounded-md border aspect-video bg-muted">
-                            <img src={signedUrls[path]} alt="Report photo" className="h-full w-full object-cover" />
-                          </button>
-                        ) : (
-                          <div key={path} className="aspect-video rounded-md bg-muted animate-pulse" />
-                        )
-                      )}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+              <MonthlyReportCard
+                key={r.id}
+                report={r}
+                managerName={managerName}
+                signedUrls={signedUrls}
+                onOpenLightbox={setLightboxUrl}
+              />
             ))}
           </div>
         )}

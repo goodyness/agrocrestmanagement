@@ -16,7 +16,7 @@ interface Props {
 }
 
 export default function ManagerEmailTestDialog({ open, onOpenChange, defaultManagerName }: Props) {
-  const [template, setTemplate] = useState<'monthly_reminder' | 'auto_pause_admin'>('monthly_reminder');
+  const [template, setTemplate] = useState<'prep_reminder' | 'monthly_reminder' | 'auto_pause_admin'>('prep_reminder');
   const [to, setTo] = useState('');
   const [managerName, setManagerName] = useState(defaultManagerName || 'Sample Farm Manager');
   const [reportMonth, setReportMonth] = useState(currentCalendarMonth());
@@ -68,9 +68,10 @@ export default function ManagerEmailTestDialog({ open, onOpenChange, defaultMana
         <form onSubmit={handleSend} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="test-email-template">Email template</Label>
-            <Select value={template} onValueChange={v => setTemplate(v as 'monthly_reminder' | 'auto_pause_admin')}>
+            <Select value={template} onValueChange={v => setTemplate(v as 'prep_reminder' | 'monthly_reminder' | 'auto_pause_admin')}>
               <SelectTrigger id="test-email-template"><SelectValue /></SelectTrigger>
               <SelectContent>
+                <SelectItem value="prep_reminder">Day-before month-end prep notice &amp; format (to manager)</SelectItem>
                 <SelectItem value="monthly_reminder">End-of-month reminder (sent to manager)</SelectItem>
                 <SelectItem value="auto_pause_admin">5-day auto-pause alert (sent to admin)</SelectItem>
               </SelectContent>
