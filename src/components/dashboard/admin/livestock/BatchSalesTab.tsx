@@ -66,6 +66,7 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [costs, setCosts] = useState({ expenses: 0, purchase: 0 });
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const productOptions = getProductOptions(batch?.species, batch?.species_type);
   const firstOption = productOptions[0];
@@ -118,6 +119,20 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
 
   useEffect(() => { if (batchId) { load(); loadCustomers(); } }, [batchId]);
 
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+      setIsAdmin(Boolean(data));
+    })();
+  }, []);
+
   const totalSales = rows.reduce((s, r) => s + Number(r.total_amount || 0), 0);
   const totalCost = costs.expenses + costs.purchase;
   const netProfit = totalSales - totalCost;
@@ -131,6 +146,7 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
     : 0;
 
   const submit = async () => {
+    if (!isAdmin) return toast.error("Only farm administrators can record batch sales");
     if (qty <= 0 || price <= 0) return toast.error("Enter quantity and unit price");
     const paid = f.payment_status === "paid" ? lineTotal : parseFloat(f.amount_paid) || 0;
     if (paid > lineTotal) return toast.error("Amount paid cannot exceed total");
@@ -226,7 +242,11 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm">Sales — Total ₦{totalSales.toLocaleString()}</CardTitle>
-          <Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" /> Record Sale</Button>
+          {isAdmin ? (
+            <Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" /> Record Sale</Button>
+          ) : (
+            <span className="text-xs text-muted-foreground">Recorded by farm admin</span>
+          )}
         </CardHeader>
         <CardContent>
           {rows.length === 0 ? (

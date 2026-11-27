@@ -1,20 +1,27 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.86.0";
+import { requireAdminOrCron } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const auth = await requireAdminOrCron(req, corsHeaders);
+    if (auth instanceof Response) return auth;
+    const supabase = auth.db;
 
     const { branch_id } = await req.json().catch(() => ({}));
+    if (branch_id !== undefined && branch_id !== null && (typeof branch_id !== "string" || !UUID_RE.test(branch_id))) {
+      return new Response(JSON.stringify({ error: "Invalid branch_id" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const today = new Date();
     const threeDaysAgo = new Date(today.getTime() - 3 * 86400000).toISOString().split("T")[0];
     const thirtyDaysAgo = new Date(today.getTime() - 30 * 86400000).toISOString().split("T")[0];

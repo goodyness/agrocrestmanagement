@@ -203,17 +203,8 @@ export default function BatchClosureWizard({ batch, onBack, onClosed, onReopened
       doc.save(fileName);
 
       const base64 = (doc.output("datauristring") as string).split(",")[1];
-      const recipients = [partnerLink?.partners?.profiles?.email, me?.email].filter(Boolean);
-      const summaryHtml = `
-        <ul style="font-size:14px;line-height:1.7">
-          <li>Total cost: ₦${totals.totalCost.toLocaleString()}</li>
-          <li>Total revenue: ₦${totals.revenue.toLocaleString()}</li>
-          <li>${totals.profit >= 0 ? "Profit" : "Loss"}: ₦${Math.abs(totals.profit).toLocaleString()}</li>
-          <li>Survival: ${totals.survivalRate.toFixed(1)}% (mortality ${totals.mortalityRate.toFixed(1)}%)</li>
-        </ul>`;
-
       const { error: mailErr } = await supabase.functions.invoke("send-closure-report", {
-        body: { batchLabel, summaryHtml, recipients, pdfBase64: base64, fileName },
+        body: { batchId: batch.id, pdfBase64: base64, fileName },
       });
       if (mailErr) toast.warning("Report saved, but the email could not be sent.");
       else toast.success("Cycle closed. Report downloaded and emailed.");

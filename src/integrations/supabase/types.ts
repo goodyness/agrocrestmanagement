@@ -3811,11 +3811,33 @@ export type Database = {
           },
         ]
       }
+      password_reset_rate_limits: {
+        Row: {
+          action: string
+          created_at: string
+          email: string
+          id: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          email: string
+          id?: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          email?: string
+          id?: string
+        }
+        Relationships: []
+      }
       password_reset_tokens: {
         Row: {
           created_at: string
           email: string
           expires_at: string
+          failed_attempts: number
           id: string
           otp_code: string
           used: boolean
@@ -3824,6 +3846,7 @@ export type Database = {
           created_at?: string
           email: string
           expires_at: string
+          failed_attempts?: number
           id?: string
           otp_code: string
           used?: boolean
@@ -3832,6 +3855,7 @@ export type Database = {
           created_at?: string
           email?: string
           expires_at?: string
+          failed_attempts?: number
           id?: string
           otp_code?: string
           used?: boolean
@@ -5281,9 +5305,15 @@ export type Database = {
           total_withdrawn: number
         }[]
       }
+      has_app_role: {
+        Args: { _role: Database["public"]["Enums"]["app_role"] }
+        Returns: boolean
+      }
       increment_batch_ages: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
+      is_app_admin: { Args: never; Returns: boolean }
       is_farm_manager: { Args: never; Returns: boolean }
+      is_farm_staff: { Args: never; Returns: boolean }
       is_partner: { Args: never; Returns: boolean }
       manager_can_read: { Args: { _created_at: string }; Returns: boolean }
       manager_can_read_record: {

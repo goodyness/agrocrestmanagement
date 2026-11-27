@@ -92,6 +92,13 @@
       "when": 1795801424408,
       "tag": "0012_harden_manager_helpers_revoke_anon",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795802033871,
+      "tag": "0013_harden_rls_rpc_storage_and_otp_limits",
+      "breakpoints": true
     }
   ]
 }
