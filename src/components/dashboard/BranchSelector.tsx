@@ -6,34 +6,39 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { MapPin, Loader2 } from "lucide-react";
 
-export function BranchSelector() {
+interface BranchSelectorProps {
+  className?: string;
+}
+
+export function BranchSelector({ className }: BranchSelectorProps) {
   const { branches, currentBranchId, setCurrentBranchId, isLoading, isSwitching } = useBranch();
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 text-muted-foreground">
-        <MapPin className="h-4 w-4" />
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <MapPin className="h-3.5 w-3.5" />
         <span>Loading...</span>
       </div>
     );
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn("flex items-center gap-1.5 min-w-0", className)}>
       {isSwitching ? (
-        <Loader2 className="h-4 w-4 text-primary animate-spin" />
+        <Loader2 className="h-4 w-4 text-primary animate-spin shrink-0" />
       ) : (
-        <MapPin className="h-4 w-4 text-primary" />
+        <MapPin className="h-4 w-4 text-primary shrink-0" />
       )}
-      <Select 
-        value={currentBranchId || ""} 
+      <Select
+        value={currentBranchId || ""}
         onValueChange={setCurrentBranchId}
         disabled={isSwitching}
       >
-        <SelectTrigger className={`w-[160px] ${isSwitching ? 'opacity-70' : ''}`}>
-          <SelectValue placeholder="Select branch" />
+        <SelectTrigger className={cn("w-full md:w-[165px] h-8 sm:h-9 text-xs sm:text-sm", isSwitching && "opacity-70")}>
+          <SelectValue placeholder="All / Select branch" />
         </SelectTrigger>
         <SelectContent>
           {branches.map((branch) => (
@@ -44,7 +49,7 @@ export function BranchSelector() {
         </SelectContent>
       </Select>
       {isSwitching && (
-        <span className="text-xs text-muted-foreground animate-pulse">Switching...</span>
+        <span className="hidden sm:inline text-xs text-muted-foreground animate-pulse shrink-0">Switching...</span>
       )}
     </div>
   );

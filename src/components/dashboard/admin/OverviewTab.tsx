@@ -129,110 +129,110 @@ const OverviewTab = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Sprout className="h-4 w-4 text-primary" />
-              Total Livestock
+          <CardHeader className="p-3.5 pb-1.5 sm:p-6 sm:pb-3">
+            <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1.5">
+              <Sprout className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary shrink-0" />
+              <span className="truncate">Total Livestock</span>
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">{stats.totalLivestock}</div>
-            <p className="text-xs text-muted-foreground mt-1">Current count</p>
+          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
+            <div className="text-xl sm:text-2xl font-bold text-foreground truncate">{stats.totalLivestock.toLocaleString()}</div>
+            <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">Current count</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-success" />
-              Today's Production
+          <CardHeader className="p-3.5 pb-1.5 sm:p-6 sm:pb-3">
+            <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1.5">
+              <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-success shrink-0" />
+              <span className="truncate">Today's Eggs</span>
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">{stats.todayProduction}</div>
-            <p className="text-xs text-muted-foreground mt-1">crates of eggs</p>
+          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
+            <div className="text-xl sm:text-2xl font-bold text-foreground truncate">{stats.todayProduction.toLocaleString()}</div>
+            <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">crates produced</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 text-destructive" />
-              Today's Mortality
+          <CardHeader className="p-3.5 pb-1.5 sm:p-6 sm:pb-3">
+            <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1.5">
+              <AlertCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-destructive shrink-0" />
+              <span className="truncate">Today's Mortality</span>
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">{stats.todayMortality}</div>
-            <p className="text-xs text-muted-foreground mt-1">birds lost</p>
+          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
+            <div className="text-xl sm:text-2xl font-bold text-foreground truncate">{stats.todayMortality.toLocaleString()}</div>
+            <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">birds lost</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Package className="h-4 w-4 text-accent" />
-              Today's Sales
+          <CardHeader className="p-3.5 pb-1.5 sm:p-6 sm:pb-3">
+            <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1.5">
+              <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-accent shrink-0" />
+              <span className="truncate">Today's Sales</span>
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">₦{stats.todaySales.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">total revenue</p>
+          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
+            <div className="text-lg sm:text-2xl font-bold text-foreground truncate">₦{stats.todaySales.toLocaleString()}</div>
+            <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">total revenue</p>
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-success" />
-              Today's Profit
+          <CardHeader className="p-3.5 pb-2 sm:p-6 sm:pb-3">
+            <CardTitle className="text-xs sm:text-base flex items-center gap-1.5">
+              <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-success shrink-0" />
+              <span className="truncate">Today's Profit</span>
             </CardTitle>
-            <CardDescription>Sales - Expenses</CardDescription>
+            <CardDescription className="text-[11px] sm:text-sm">Sales - Expenses</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className={`text-3xl font-bold ${stats.profit >= 0 ? 'text-success' : 'text-destructive'}`}>
+          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
+            <div className={`text-lg sm:text-3xl font-bold truncate ${stats.profit >= 0 ? 'text-success' : 'text-destructive'}`}>
               ₦{stats.profit.toLocaleString()}
             </div>
-            <div className="mt-2 text-sm text-muted-foreground">
-              <p>Sales: ₦{stats.todaySales.toLocaleString()}</p>
-              <p>Expenses: ₦{stats.todayExpenses.toLocaleString()}</p>
+            <div className="mt-1.5 text-[11px] sm:text-sm text-muted-foreground space-y-0.5">
+              <p className="truncate">Sales: ₦{stats.todaySales.toLocaleString()}</p>
+              <p className="truncate">Exp: ₦{stats.todayExpenses.toLocaleString()}</p>
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-primary" />
-              This Week's Sales
+          <CardHeader className="p-3.5 pb-2 sm:p-6 sm:pb-3">
+            <CardTitle className="text-xs sm:text-base flex items-center gap-1.5">
+              <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-primary shrink-0" />
+              <span className="truncate">Week's Sales</span>
             </CardTitle>
-            <CardDescription>Last 7 days</CardDescription>
+            <CardDescription className="text-[11px] sm:text-sm">Last 7 days</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-foreground">
+          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
+            <div className="text-lg sm:text-3xl font-bold text-foreground truncate">
               ₦{stats.weekSales.toLocaleString()}
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-accent" />
-              This Week's Profit
+        <Card className="col-span-2 md:col-span-1">
+          <CardHeader className="p-3.5 pb-2 sm:p-6 sm:pb-3">
+            <CardTitle className="text-xs sm:text-base flex items-center gap-1.5">
+              <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-accent shrink-0" />
+              <span className="truncate">This Week's Profit</span>
             </CardTitle>
-            <CardDescription>Last 7 days</CardDescription>
+            <CardDescription className="text-[11px] sm:text-sm">Last 7 days</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className={`text-3xl font-bold ${stats.weekProfit >= 0 ? 'text-success' : 'text-destructive'}`}>
+          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
+            <div className={`text-xl sm:text-3xl font-bold truncate ${stats.weekProfit >= 0 ? 'text-success' : 'text-destructive'}`}>
               ₦{stats.weekProfit.toLocaleString()}
             </div>
-            <div className="mt-2 text-sm text-muted-foreground">
-              <p>Sales: ₦{stats.weekSales.toLocaleString()}</p>
-              <p>Expenses: ₦{stats.weekExpenses.toLocaleString()}</p>
+            <div className="mt-1.5 text-[11px] sm:text-sm text-muted-foreground flex flex-wrap gap-x-4">
+              <span>Sales: ₦{stats.weekSales.toLocaleString()}</span>
+              <span>Expenses: ₦{stats.weekExpenses.toLocaleString()}</span>
             </div>
           </CardContent>
         </Card>

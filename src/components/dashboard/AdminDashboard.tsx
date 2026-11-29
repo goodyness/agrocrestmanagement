@@ -148,12 +148,12 @@ const AdminDashboard = ({ user }: AdminDashboardProps) => {
 
         <SidebarInset className="flex-1 min-w-0">
           <header className="border-b border-border/40 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 sticky top-0 z-10 shadow-sm">
-            <div className="px-3 sm:px-6 py-3">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2 min-w-0">
-                  <SidebarTrigger />
-                  <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-sm shrink-0">
-                    <Sprout className="h-5 w-5 text-primary-foreground" />
+            <div className="px-3 sm:px-6 py-2.5 sm:py-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <SidebarTrigger className="shrink-0" />
+                  <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-sm shrink-0">
+                    <Sprout className="h-4 w-4 sm:h-5 sm:w-5 text-primary-foreground" />
                   </div>
                   <div className="min-w-0">
                     <h1 className="text-sm sm:text-base font-bold text-foreground truncate">{TAB_TITLES[activeTab]}</h1>
@@ -162,22 +162,49 @@ const AdminDashboard = ({ user }: AdminDashboardProps) => {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
-                  <BranchSelector />
-                  <Button variant="ghost" size="sm" onClick={() => navigate("/farm-summary")}>
-                    <BarChart3 className="h-4 w-4 sm:mr-1" />
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <div className="hidden md:block">
+                    <BranchSelector />
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 md:w-auto md:px-3"
+                    title="Farm Summary"
+                    aria-label="Farm Summary"
+                    onClick={() => navigate("/farm-summary")}
+                  >
+                    <BarChart3 className="h-4 w-4 md:mr-1.5" />
                     <span className="hidden md:inline">Summary</span>
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => navigate("/profile")}>
-                    <UserCircle className="h-4 w-4 sm:mr-1" />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 md:w-auto md:px-3"
+                    title="Profile"
+                    aria-label="Profile"
+                    onClick={() => navigate("/profile")}
+                  >
+                    <UserCircle className="h-4 w-4 md:mr-1.5" />
                     <span className="hidden md:inline">Profile</span>
                   </Button>
-                  <Button variant="outline" size="sm" onClick={handleSignOut}>
-                    <LogOut className="h-4 w-4 sm:mr-1" />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 w-8 p-0 md:w-auto md:px-3"
+                    title="Sign Out"
+                    aria-label="Sign Out"
+                    onClick={handleSignOut}
+                  >
+                    <LogOut className="h-4 w-4 md:mr-1.5" />
                     <span className="hidden md:inline">Sign Out</span>
                   </Button>
                 </div>
               </div>
+            </div>
+            <div className="md:hidden border-t border-border/30 bg-muted/20 px-3 py-1.5 flex items-center gap-2">
+              <span className="text-[11px] font-medium text-muted-foreground shrink-0">Branch:</span>
+              <BranchSelector className="flex-1" />
             </div>
           </header>
 
