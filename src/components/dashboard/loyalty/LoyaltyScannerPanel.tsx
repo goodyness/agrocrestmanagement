@@ -35,6 +35,208 @@ interface SearchMatch {
   customer_type: string;
 }
 
+function extractQrToken(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    try {
+      const url = new URL(trimmed);
+      return url.searchParams.get("qr") || url.searchParams.get("token") || trimmed;
+    } catch {
+      return trimmed;
+    }
+  }
+  if (trimmed.toUpperCase().startsWith("AC-LOY:")) {
+    return trimmed.slice(7).trim();
+  }
+  return trimmed;
+}
+
+function todayLagosDate(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Lagos",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const y = parts.find((p) => p.type === "year")?.value;
+  const m = parts.find((p) => p.type === "month")?.value;
+  const d = parts.find((p) => p.type === "day")?.value;
+  return `${y}-${m}-${d}`;
+}
+
+function diffDays(dateA: string, dateB: string): number {
+  return Math.round((Date.parse(`${dateA}T00:00:00Z`) - Date.parse(`${dateB}T00:00:00Z`)) / 86_400_000);
+}
+
+async function directRlsLookup(params: {
+  qr_token?: string;
+  customer_id?: string;
+}): Promise<{ payload?: StaffLookupPayload; error?: string }> {
+  const { data: userRes } = await supabase.auth.getUser();
+  const uid = userRes.user?.id;
+  if (!uid) return { error: "Sign in required" };
+
+  const [{ data: roleRows }, { data: canRecordRpc }, { data: canRedeemRpc }] = await Promise.all([
+    supabase.from("user_roles").select("role").eq("user_id", uid),
+    supabase.rpc("loyalty_can_record_sale"),
+    supabase.rpc("loyalty_has_permission", { _redeem: true }),
+  ]);
+
+  const roles = (roleRows || []).map((r) => r.role);
+  const isAdmin = roles.includes("admin");
+  const isWorker = roles.includes("worker");
+  const isPartnerOnly = roles.includes("partner") && !isAdmin && !isWorker;
+  const canRecord = Boolean(canRecordRpc);
+  const canRedeem = Boolean(isAdmin || canRedeemRpc);
+
+  if (!canRecord && !canRedeem) {
+    return { error: "You do not have permission to scan or manage loyalty cards" };
+  }
+
+  let customerId = params.customer_id ?? null;
+  let existingAccount: any = null;
+
+  if (params.qr_token) {
+    const token = extractQrToken(params.qr_token);
+    const { data: acc } = await supabase
+      .from("loyalty_accounts")
+      .select("*")
+      .eq("qr_token", token)
+      .maybeSingle();
+    if (!acc) {
+      return {
+        error: isAdmin || isWorker
+          ? "Customer QR code not recognized"
+          : "Customer QR lookup requires Edge Function deployment for Partner/Manager accounts.",
+      };
+    }
+    existingAccount = acc;
+    customerId = acc.customer_id;
+  }
+
+  if (!customerId) return { error: "Customer not found" };
+
+  const { data: customer } = await supabase
+    .from("customers")
+    .select("id, name, phone, email, customer_type, branch_id, is_active")
+    .eq("id", customerId)
+    .maybeSingle();
+
+  if (!customer || !customer.is_active) {
+    return {
+      error: isAdmin || isWorker
+        ? "Customer profile is missing or inactive"
+        : "Partner/Manager customer lookup requires Edge Function deployment.",
+    };
+  }
+
+  if (!String(customer.phone ?? "").trim() && !String(customer.email ?? "").trim()) {
+    return { error: "Customer needs a phone number or email before using AgroCrest Rewards" };
+  }
+
+  if (!existingAccount) {
+    const { data: acc } = await supabase
+      .from("loyalty_accounts")
+      .select("*")
+      .eq("customer_id", customer.id)
+      .maybeSingle();
+    existingAccount = acc;
+  }
+
+  const today = todayLagosDate();
+  const [{ data: settings }, { data: tiers }, { data: rewards }, { count: todayStamps }, { data: batches }] =
+    await Promise.all([
+      supabase
+        .from("loyalty_settings")
+        .select("is_active, max_gap_days, warning_days_before, max_stamps_per_day")
+        .maybeSingle(),
+      supabase
+        .from("loyalty_tiers")
+        .select("id, tier_order, target_count, reward_name, reward_description, is_active")
+        .eq("is_active", true)
+        .order("tier_order", { ascending: true }),
+      supabase
+        .from("loyalty_rewards")
+        .select("id, tier_id, cycle_number, reward_name, target_count, status, unlocked_at, delivered_at")
+        .eq("customer_id", customer.id)
+        .order("unlocked_at", { ascending: false })
+        .limit(30),
+      supabase
+        .from("loyalty_stamps")
+        .select("id", { count: "exact", head: true })
+        .eq("customer_id", customer.id)
+        .eq("sale_date", today)
+        .is("voided_at", null),
+      supabase
+        .from("livestock_batches")
+        .select("id, species, species_type, branch_id")
+        .eq("is_active", true)
+        .eq("availability_status", "available")
+        .order("date_acquired", { ascending: false }),
+    ]);
+
+  const maxGap = Number(settings?.max_gap_days ?? 5);
+  const maxDaily = Number(settings?.max_stamps_per_day ?? 2);
+  const accStatus = (existingAccount?.status ?? "active") as "active" | "broken";
+  const currentCount = Number(existingAccount?.current_count ?? 0);
+  const lastPurchaseDate = existingAccount?.last_purchase_date ?? null;
+
+  let effectiveStatus: "active" | "broken" = accStatus;
+  let daysRemaining: number | null = null;
+  if (accStatus === "active" && lastPurchaseDate && currentCount > 0) {
+    const gap = diffDays(today, lastPurchaseDate);
+    if (gap > maxGap) {
+      effectiveStatus = "broken";
+      daysRemaining = 0;
+    } else {
+      daysRemaining = Math.max(0, maxGap - gap);
+    }
+  }
+
+  const activeTiers = (tiers || []) as StaffLookupPayload["tiers"];
+  const nextTier =
+    effectiveStatus === "broken"
+      ? activeTiers[0] ?? null
+      : activeTiers.find((t) => t.target_count > currentCount) ?? null;
+
+  return {
+    payload: {
+      customer: {
+        id: customer.id,
+        name: customer.name,
+        phone: customer.phone,
+        email: customer.email,
+        customer_type: customer.customer_type,
+        branch_id: customer.branch_id,
+      },
+      account: {
+        id: existingAccount?.id ?? "pending",
+        qr_token: existingAccount?.qr_token ?? "",
+        cycle_number: Number(existingAccount?.cycle_number ?? 1),
+        current_count: currentCount,
+        status: accStatus,
+        effective_status: effectiveStatus,
+        count_before_break: existingAccount?.count_before_break ?? null,
+        last_purchase_date: lastPurchaseDate,
+        days_remaining: daysRemaining,
+        today_stamps: todayStamps ?? 0,
+        daily_cap: maxDaily,
+      },
+      settings: settings ?? null,
+      tiers: activeTiers,
+      next_tier: nextTier,
+      rewards: (rewards || []) as StaffLookupPayload["rewards"],
+      permissions: {
+        is_admin: isAdmin,
+        is_partner_only: isPartnerOnly,
+        can_record_sales: canRecord,
+        can_redeem_rewards: canRedeem,
+        allowed_batches: batches || [],
+      },
+    },
+  };
+}
+
 export default function LoyaltyScannerPanel({
   allowSearch = true,
   onActionComplete,
@@ -101,11 +303,23 @@ export default function LoyaltyScannerPanel({
         const { data, error } = await supabase.functions.invoke("loyalty-staff-lookup", {
           body: params,
         });
-        if (error || data?.error) {
-          toast.error(data?.error || error?.message || "Could not look up customer");
+
+        let payload: StaffLookupPayload | null = null;
+        if (!error && data && !data.error) {
+          payload = data as StaffLookupPayload;
+        } else if (data?.error) {
+          toast.error(data.error);
           return;
+        } else {
+          // Edge function not deployed yet — use RLS-protected direct DB lookup for Admin/Workers
+          const fallback = await directRlsLookup(params);
+          if (fallback.error || !fallback.payload) {
+            toast.error(fallback.error || error?.message || "Could not look up customer");
+            return;
+          }
+          payload = fallback.payload;
         }
-        const payload = data as StaffLookupPayload;
+
         setScanned(payload);
         setMatches([]);
         if (payload.permissions.is_partner_only && payload.permissions.allowed_batches.length === 1) {
@@ -114,7 +328,13 @@ export default function LoyaltyScannerPanel({
           setBatchId("");
         }
       } catch {
-        toast.error("Lookup request failed");
+        const fallback = await directRlsLookup(params);
+        if (fallback.payload) {
+          setScanned(fallback.payload);
+          setMatches([]);
+        } else {
+          toast.error(fallback.error || "Lookup request failed");
+        }
       } finally {
         setLookingUp(false);
       }
@@ -172,20 +392,40 @@ export default function LoyaltyScannerPanel({
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim().length < 2) {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
       toast.error("Enter at least 2 characters to search");
       return;
     }
     setLookingUp(true);
     try {
       const { data, error } = await supabase.functions.invoke("loyalty-staff-lookup", {
-        body: { query: searchQuery.trim() },
+        body: { query: q },
       });
-      if (error || data?.error) {
-        toast.error(data?.error || error?.message || "Search failed");
+      if (!error && data && !data.error) {
+        const found = (data.matches || []) as SearchMatch[];
+        setMatches(found);
+        if (found.length === 0) toast.info("No matching active customer found");
         return;
       }
-      const found = (data?.matches || []) as SearchMatch[];
+      if (data?.error) {
+        toast.error(data.error);
+        return;
+      }
+
+      // Fallback to RLS-protected direct customer search for Admin/Workers
+      const { data: rows, error: dbErr } = await supabase
+        .from("customers")
+        .select("id, name, phone, email, customer_type")
+        .eq("is_active", true)
+        .or(`name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%`)
+        .limit(12);
+
+      if (dbErr) {
+        toast.error(dbErr.message || "Search failed");
+        return;
+      }
+      const found = (rows || []) as SearchMatch[];
       setMatches(found);
       if (found.length === 0) toast.info("No matching active customer found");
     } catch {
