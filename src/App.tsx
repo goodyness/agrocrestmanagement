@@ -19,6 +19,8 @@ import Shop from "./pages/Shop";
 import ShopProduct from "./pages/ShopProduct";
 import ShopCheckout from "./pages/ShopCheckout";
 import ShopOrder from "./pages/ShopOrder";
+import Rewards from "./pages/Rewards";
+import RewardsTerms from "./pages/RewardsTerms";
 
 const queryClient = new QueryClient();
 
@@ -43,6 +45,8 @@ const App = () => (
             <Route path="/farm-summary" element={<FarmSummary />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/customer-portal" element={<CustomerPortal />} />
+            <Route path="/rewards" element={<Rewards />} />
+            <Route path="/rewards/terms" element={<RewardsTerms />} />
             <Route path="/batch-trace/:id" element={<BatchTrace />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

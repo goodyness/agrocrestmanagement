@@ -9,10 +9,11 @@ import { AlertTriangle, LogOut, Menu, RefreshCw, Sprout } from 'lucide-react';
 import { format } from 'date-fns';
 import type { ManagerExpense, ManagerMortality, ManagerProduction, ManagerSale } from '@/lib/managerMetrics';
 import { daysRemainingForReport, formatReportMonth, requiredReportMonth } from '@/lib/managerMonthlyReport';
-import ManagerNavigation, { managerPages } from './manager/ManagerNavigation';
+import ManagerNavigation, { managerPages, managerRewardsPage } from './manager/ManagerNavigation';
 import ManagerNotes from './manager/ManagerNotes';
 import MonthlyReportForm from './manager/MonthlyReportForm';
 import ManagerReportsPage, { type ManagerReportRow } from './manager/ManagerReportsPage';
+import LoyaltyScannerPanel from './loyalty/LoyaltyScannerPanel';
 import {
   ManagerExpensesPage,
   ManagerMortalityPage,
@@ -34,14 +35,29 @@ export default function FarmManagerDashboard({ user }: { user: User | null }) {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const loyaltyAccess = useQuery({
+    queryKey: ['manager-loyalty-access', user?.id],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      const [{ data: canRec }, { data: canRed }] = await Promise.all([
+        supabase.rpc('loyalty_has_permission', { _redeem: false }),
+        supabase.rpc('loyalty_has_permission', { _redeem: true }),
+      ]);
+      return Boolean(canRec || canRed);
+    },
+  });
+  const showRewards = Boolean(loyaltyAccess.data);
+  const allManagerPages = showRewards ? [...managerPages, managerRewardsPage] : managerPages;
+
   const rawSection = location.pathname.replace(/^\/dashboard\/manager\/?/, '').split('/')[0] || 'overview';
-  const validSection = managerPages.some(p => p.key === rawSection) ? rawSection : 'overview';
+  const validSection = allManagerPages.some(p => p.key === rawSection) ? rawSection : 'overview';
 
   useEffect(() => {
+    if (loyaltyAccess.isLoading && rawSection === 'rewards') return;
     if (!location.pathname.startsWith('/dashboard/manager/') || validSection !== rawSection) {
       navigate(`/dashboard/manager/${validSection}`, { replace: true });
     }
-  }, [location.pathname, rawSection, validSection, navigate]);
+  }, [location.pathname, rawSection, validSection, navigate, loyaltyAccess.isLoading]);
 
   const access = useQuery({ queryKey: ['manager-access', user?.id], enabled: Boolean(user), queryFn: async () => {
     if (!user) throw new Error('Sign in required');
@@ -74,12 +90,12 @@ export default function FarmManagerDashboard({ user }: { user: User | null }) {
 
   const signOut = () => { void supabase.auth.signOut(); };
   const daysLeft = dueMonth ? daysRemainingForReport(dueMonth, new Date(), access.data?.resumed_at) : 0;
-  const activeLabel = managerPages.find(p => p.key === validSection)?.label || 'Home';
+  const activeLabel = allManagerPages.find(p => p.key === validSection)?.label || 'Home';
 
   return (
     <div className="min-h-screen bg-background lg:pl-16">
       {!mustSubmitReport && access.data?.active && (
-        <ManagerNavigation open={navOpen} setOpen={setNavOpen} signOut={signOut} />
+        <ManagerNavigation open={navOpen} setOpen={setNavOpen} signOut={signOut} showRewards={showRewards} />
       )}
       <header className="border-b bg-card sticky top-0 z-20">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
@@ -158,7 +174,9 @@ export default function FarmManagerDashboard({ user }: { user: User | null }) {
               </div>
             </div>
 
-            {validSection === 'notes' && user ? (
+            {validSection === 'rewards' && showRewards ? (
+              <LoyaltyScannerPanel allowSearch={false} onActionComplete={() => records.refetch()} />
+            ) : validSection === 'notes' && user ? (
               <ManagerNotes userId={user.id} />
             ) : validSection === 'reports' && user ? (
               <ManagerReportsPage

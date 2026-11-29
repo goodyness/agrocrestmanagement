@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Sprout, ShoppingCart, Package, Truck, Phone, Loader2, Search, ArrowLeft } from "lucide-react";
+import { Sprout, ShoppingCart, Package, Truck, Phone, Loader2, Search, ArrowLeft, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
@@ -170,10 +170,16 @@ const CustomerPortal = () => {
                 <p className="text-xs text-muted-foreground">Customer Portal</p>
               </div>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => navigate("/")}>
-              <ArrowLeft className="h-4 w-4 mr-1" />
-              Back
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => navigate("/rewards")}>
+                <Gift className="h-4 w-4 mr-1" />
+                My Rewards
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => navigate("/")}>
+                <ArrowLeft className="h-4 w-4 mr-1" />
+                Back
+              </Button>
+            </div>
           </div>
         </div>
       </header>

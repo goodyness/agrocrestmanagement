@@ -106,10 +106,22 @@ const Auth = () => {
           </div>
           <CardTitle className="text-3xl font-bold text-foreground">Agrocrest Farm</CardTitle>
           <CardDescription className="text-muted-foreground">
-            Farm Management System
+            Staff, Partner &amp; Manager Portal
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs space-y-1.5">
+            <p className="font-semibold text-foreground">Are you an Agrocrest Customer?</p>
+            <p className="text-muted-foreground">
+              Customers do not sign in here. Use your phone number or email on the Customer Rewards page — no password needed.
+            </p>
+            <Link
+              to="/rewards"
+              className="inline-flex items-center font-semibold text-emerald-700 dark:text-emerald-400 underline underline-offset-2"
+            >
+              Go to Customer Sign In &amp; Loyalty Book →
+            </Link>
+          </div>
           <Tabs defaultValue="signin" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="signin">Sign In</TabsTrigger>

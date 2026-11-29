@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/sidebar";
 import {
   LogOut, Handshake, LayoutDashboard, Sprout, Eye, TrendingUp,
-  Wallet, Users as UsersIcon, Skull, Package,
+  Wallet, Users as UsersIcon, Skull, Package, QrCode,
 } from "lucide-react";
 import { toast } from "sonner";
 import BatchDetailView from "./admin/livestock/BatchDetailView";
@@ -19,24 +19,27 @@ import PartnerOnboardingDialog from "./partner/PartnerOnboardingDialog";
 import BatchAcceptanceDialog from "./partner/BatchAcceptanceDialog";
 import WalletCard from "./partner/WalletCard";
 import PartnerAnalyticsCharts from "./partner/PartnerAnalyticsCharts";
+import LoyaltyScannerPanel from "./loyalty/LoyaltyScannerPanel";
 
 const SPECIES_ICONS: Record<string, string> = {
   chicken: "🐔", pig: "🐷", goat: "🐐", cattle: "🐄", other: "🐾",
 };
 
-type SectionKey = "overview" | "batches";
+type SectionKey = "overview" | "batches" | "rewards";
 
 interface SidebarProps {
   active: SectionKey;
   onChange: (k: SectionKey) => void;
+  showRewards?: boolean;
 }
 
-const PartnerSidebar = ({ active, onChange }: SidebarProps) => {
+const PartnerSidebar = ({ active, onChange, showRewards }: SidebarProps) => {
   const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed" && !isMobile;
   const items: { key: SectionKey; title: string; icon: any }[] = [
     { key: "overview", title: "Overview", icon: LayoutDashboard },
     { key: "batches", title: "My Batches", icon: Sprout },
+    ...(showRewards ? [{ key: "rewards" as SectionKey, title: "Rewards QR", icon: QrCode }] : []),
   ];
   return (
     <Sidebar collapsible="offcanvas">
@@ -77,6 +80,7 @@ const PartnerDashboard = ({ user }: Props) => {
   const [selectedBatch, setSelectedBatch] = useState<any | null>(null);
   const [name, setName] = useState("");
   const [section, setSection] = useState<SectionKey>("overview");
+  const [hasLoyaltyAccess, setHasLoyaltyAccess] = useState(false);
 
   // Aggregated stats
   const [mortalityCount, setMortalityCount] = useState(0);
@@ -85,13 +89,16 @@ const PartnerDashboard = ({ user }: Props) => {
 
   const load = async () => {
     setLoading(true);
-    const [{ data: profile }, { data: pb }] = await Promise.all([
+    const [{ data: profile }, { data: pb }, { data: canRec }, { data: canRed }] = await Promise.all([
       supabase.from("profiles").select("name").eq("id", user?.id || "").single(),
       supabase
         .from("partner_batches")
         .select("*, livestock_batches(*)")
         .order("created_at", { ascending: false }),
+      supabase.rpc("loyalty_has_permission", { _redeem: false }),
+      supabase.rpc("loyalty_has_permission", { _redeem: true }),
     ]);
+    setHasLoyaltyAccess(Boolean(canRec || canRed));
     setName(profile?.name || user?.email || "Partner");
     const validLinks = (pb || []).filter((l: any) => l.livestock_batches);
     setLinks(validLinks);
@@ -157,7 +164,7 @@ const PartnerDashboard = ({ user }: Props) => {
         <BatchAcceptanceDialog open={!!pendingAcceptance} onOpenChange={() => setPendingAcceptance(null)} acceptance={pendingAcceptance} onDone={() => { setPendingAcceptance(null); loadGates(); load(); }} />
       )}
       <div className="min-h-screen flex w-full bg-gradient-to-br from-background via-background to-muted/20">
-        <PartnerSidebar active={section} onChange={(k) => { setSection(k); setSelectedBatch(null); }} />
+        <PartnerSidebar active={section} onChange={(k) => { setSection(k); setSelectedBatch(null); }} showRewards={hasLoyaltyAccess} />
 
         <div className="flex-1 flex flex-col min-w-0">
           <header className="h-14 border-b border-border/40 bg-card/95 backdrop-blur sticky top-0 z-20 shadow-sm">
@@ -356,6 +363,14 @@ const PartnerDashboard = ({ user }: Props) => {
                     </div>
                   </CardContent>
                 </Card>
+              </div>
+            ) : section === "rewards" && hasLoyaltyAccess ? (
+              <div className="space-y-4 max-w-5xl mx-auto">
+                <div>
+                  <h1 className="text-2xl font-bold tracking-tight">AgroCrest Rewards QR</h1>
+                  <p className="text-sm text-muted-foreground">Scan a customer's QR to record qualifying sales on your assigned batches or redeem gifts.</p>
+                </div>
+                <LoyaltyScannerPanel allowSearch={false} onActionComplete={load} />
               </div>
             ) : (
               <div className="space-y-4 max-w-5xl mx-auto">
