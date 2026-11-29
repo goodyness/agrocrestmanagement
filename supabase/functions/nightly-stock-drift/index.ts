@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { requireAdminOrCron } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,10 +13,9 @@ const toPieces = (c: number, p: number) => (c || 0) * PIECES_PER_CRATE + (p || 0
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  );
+  const auth = await requireAdminOrCron(req, corsHeaders);
+  if (auth instanceof Response) return auth;
+  const supabase = auth.db;
 
   try {
     const [{ data: branches }, { data: baselines }, { data: production }, { data: sales }] =

@@ -1,15 +1,30 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import { createHash } from "node:crypto";
+import { sendSmtp } from "../_shared/smtp.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const WINDOW_MS = 15 * 60 * 1000;
+const MAX_REQUESTS_PER_WINDOW = 3;
+
 const generateOTP = (): string => {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  const range = 900000;
+  const maxUnbiased = Math.floor(0xffffffff / range) * range;
+  const buf = new Uint32Array(1);
+  let value = 0;
+  do {
+    crypto.getRandomValues(buf);
+    value = buf[0];
+  } while (value >= maxUnbiased);
+  return (100000 + (value % range)).toString();
 };
+
+const hashOTP = (email: string, otp: string): string =>
+  createHash("sha256").update(`${email}:${otp}`, "utf8").digest("hex");
 
 const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
@@ -17,11 +32,12 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { email } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const rawEmail = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
 
-    if (!email) {
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
       return new Response(
-        JSON.stringify({ error: "Email is required" }),
+        JSON.stringify({ error: "A valid email is required" }),
         { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
@@ -30,12 +46,33 @@ const handler = async (req: Request): Promise<Response> => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
+    // Enforce per-email OTP request rate limit
+    const windowStart = new Date(Date.now() - WINDOW_MS).toISOString();
+    const { count: recentRequests } = await supabase
+      .from("password_reset_rate_limits")
+      .select("id", { count: "exact", head: true })
+      .eq("email", rawEmail)
+      .eq("action", "request")
+      .gte("created_at", windowStart);
+
+    if ((recentRequests ?? 0) >= MAX_REQUESTS_PER_WINDOW) {
+      return new Response(
+        JSON.stringify({ error: "Too many reset requests. Please wait 15 minutes and try again." }),
+        { status: 429, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    await supabase.from("password_reset_rate_limits").insert({
+      email: rawEmail,
+      action: "request",
+    });
+
     // Check if email exists in profiles
     const { data: profile } = await supabase
       .from("profiles")
       .select("email")
-      .eq("email", email)
-      .single();
+      .ilike("email", rawEmail)
+      .maybeSingle();
 
     if (!profile) {
       // Don't reveal if email exists for security
@@ -45,27 +82,32 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    // Generate OTP
+    // Invalidate any previous unused OTPs for this email
+    await supabase
+      .from("password_reset_tokens")
+      .update({ used: true })
+      .eq("email", rawEmail)
+      .eq("used", false);
+
+    // Generate cryptographically secure OTP and store only its hash
     const otpCode = generateOTP();
+    const otpHash = hashOTP(rawEmail, otpCode);
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-    // Save OTP to database
+    // Save hashed OTP to database
     const { error: insertError } = await supabase
       .from("password_reset_tokens")
       .insert({
-        email,
-        otp_code: otpCode,
+        email: rawEmail,
+        otp_code: otpHash,
         expires_at: expiresAt.toISOString(),
+        failed_attempts: 0,
       });
 
     if (insertError) {
       console.error("Error saving OTP:", insertError);
       throw new Error("Failed to generate OTP");
     }
-
-    // Send email
-    const gmailUser = Deno.env.get("GMAIL_USER")!;
-    const gmailPassword = Deno.env.get("GMAIL_APP_PASSWORD")!;
 
     const htmlEmail = `
 <!DOCTYPE html>
@@ -128,29 +170,12 @@ const handler = async (req: Request): Promise<Response> => {
 </html>
     `;
 
-    console.log("Sending OTP email to:", email);
-
-    const client = new SMTPClient({
-      connection: {
-        hostname: "smtp.gmail.com",
-        port: 465,
-        tls: true,
-        auth: {
-          username: gmailUser,
-          password: gmailPassword,
-        },
-      },
-    });
-
-    await client.send({
-      from: gmailUser,
-      to: email,
-      subject: "🔐 Password Reset OTP - Agrocrest Farm",
-      content: "Your OTP code for password reset.",
-      html: htmlEmail,
-    });
-
-    await client.close();
+    await sendSmtp(
+      rawEmail,
+      "Password Reset OTP - Agrocrest Farm",
+      htmlEmail,
+      `Your Agrocrest Farm password reset code is ${otpCode}. It expires in 10 minutes.`
+    );
 
     console.log("OTP email sent successfully!");
 
@@ -161,7 +186,7 @@ const handler = async (req: Request): Promise<Response> => {
   } catch (error: any) {
     console.error("Error sending OTP:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: "Unable to process password reset request" }),
       { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
   }

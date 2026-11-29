@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { Egg, Plus, Layers, Sparkles, Loader2, TrendingDown, TrendingUp, AlertTriangle, Trash2, Coins, History } from "lucide-react";
 import EggProfitForecast from "./EggProfitForecast";
+import FixMissingPricesDialog from "./FixMissingPricesDialog";
 import PaginationControls from "@/components/PaginationControls";
 import { usePagination } from "@/hooks/usePagination";
 
@@ -62,6 +63,8 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
   const [showPrice, setShowPrice] = useState(false);
   const [priceForm, setPriceForm] = useState({ price: "", note: "" });
   const [savingPrice, setSavingPrice] = useState(false);
+  const [showFixMissing, setShowFixMissing] = useState(false);
+  const [focusMissingRowId, setFocusMissingRowId] = useState<string | null>(null);
   const [spend, setSpend] = useState({ expenses: 0, purchase: 0 });
 
   const birds = Number(batchData?.current_quantity || 0);
@@ -313,7 +316,7 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
   const valuation = useMemo(() => {
     const totalPieces = rows.reduce((s, r) => s + Number(r.crates || 0) * PIECES_PER_CRATE + Number(r.pieces || 0), 0);
     const cracked = rows.reduce((s, r) => s + Number(r.cracked_pieces || 0), 0);
-    const valued = rows.filter((r) => r.price_per_crate != null);
+    const valued = rows.filter((r) => r.price_per_crate != null && Number(r.price_per_crate) > 0);
     const unvalued = rows.length - valued.length;
     const totalValue = rows.reduce((s, r) => s + Number(r.egg_value || 0), 0);
     const totalCost = Number(spend.expenses || 0) + Number(spend.purchase || 0);
@@ -332,6 +335,11 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
       recovery,
     };
   }, [rows, spend]);
+
+  const missingPriceRows = useMemo(
+    () => rows.filter((r) => r.price_per_crate == null || Number(r.price_per_crate) <= 0),
+    [rows]
+  );
 
   const priceHistory = useMemo(
     () => [...prices].reverse().map((p) => ({
@@ -614,9 +622,19 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
           </div>
           <p className="text-xs text-muted-foreground">{valuation.recovery.toFixed(1)}% of batch cost recovered from eggs.</p>
           {valuation.unvalued > 0 && (
-            <p className="text-xs text-amber-600">
-              {valuation.unvalued} recorded day(s) have no price yet — set a crate price and they will be valued.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2">
+              <p className="text-xs text-amber-700 dark:text-amber-400">
+                {valuation.unvalued} recorded day(s) have no price yet — set a price on each missing record so they are valued.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                onClick={() => { setFocusMissingRowId(null); setShowFixMissing(true); }}
+              >
+                <Coins className="h-3.5 w-3.5 mr-1" /> Fix missing prices
+              </Button>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -761,7 +779,20 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
                         <TableCell className="font-medium">{total}</TableCell>
                         <TableCell>{r.cracked_pieces || 0}</TableCell>
                         <TableCell>{b > 0 ? `${((total / b) * 100).toFixed(1)}%` : "—"}</TableCell>
-                        <TableCell>{r.price_per_crate != null ? money(r.price_per_crate) : "—"}</TableCell>
+                        <TableCell>
+                          {r.price_per_crate != null && Number(r.price_per_crate) > 0 ? (
+                            money(r.price_per_crate)
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2 text-xs text-amber-700 border-amber-500/40"
+                              onClick={() => { setFocusMissingRowId(r.id); setShowFixMissing(true); }}
+                            >
+                              Set price
+                            </Button>
+                          )}
+                        </TableCell>
                         <TableCell className="font-medium">{r.egg_value != null ? money(r.egg_value) : "—"}</TableCell>
 
                         <TableCell className="text-right">
@@ -854,6 +885,15 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <FixMissingPricesDialog
+        open={showFixMissing}
+        onOpenChange={setShowFixMissing}
+        missingRows={missingPriceRows}
+        currentPrice={currentPrice}
+        focusRowId={focusMissingRowId}
+        onSaved={fetchRows}
+      />
     </div>
   );
 }

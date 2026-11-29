@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Activity, Egg, Home, LogOut, Menu, Receipt, ShoppingBasket, Sprout, StickyNote } from 'lucide-react';
+import { Activity, Egg, FileText, Home, LogOut, Menu, Receipt, ShoppingBasket, Sprout, StickyNote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
@@ -10,6 +10,7 @@ export const managerPages = [
   { key: 'sales', label: 'Sales', icon: ShoppingBasket },
   { key: 'mortality', label: 'Mortality', icon: Activity },
   { key: 'notes', label: 'Notes', icon: StickyNote },
+  { key: 'reports', label: 'Monthly Reports', icon: FileText },
 ];
 
 export default function ManagerNavigation({ open, setOpen, signOut }: { open: boolean; setOpen: (open: boolean) => void; signOut: () => void }) {

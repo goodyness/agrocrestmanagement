@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.86.0";
+import { requireAdminOrCron } from "../_shared/auth.ts";
+import { sendSmtp } from "../_shared/smtp.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,9 +11,9 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const auth = await requireAdminOrCron(req, corsHeaders);
+    if (auth instanceof Response) return auth;
+    const supabase = auth.db;
 
     const gmailUser = Deno.env.get("GMAIL_USER");
     const gmailPass = Deno.env.get("GMAIL_APP_PASSWORD");
@@ -145,56 +146,13 @@ serve(async (req) => {
 
     // Send via Gmail SMTP
     if (gmailUser && gmailPass && gmailReceiver) {
-      const smtpPayload = {
-        from: gmailUser,
-        to: gmailReceiver,
-        subject: `Agrocrest Weekly Report: ${startDate} to ${endDate}`,
-        html,
-      };
-
-      // Use a simple SMTP approach via Deno
-      const emailEndpoint = `https://api.smtp2go.com/v3/email/send`;
-      // Since we use Gmail SMTP, we'll construct the email manually
-      const boundary = "----=_Part_" + Math.random().toString(36).slice(2);
-      const emailBody = [
-        `From: Agrocrest Farm <${gmailUser}>`,
-        `To: ${gmailReceiver}`,
-        `Subject: Agrocrest Weekly Report: ${startDate} to ${endDate}`,
-        `MIME-Version: 1.0`,
-        `Content-Type: text/html; charset=utf-8`,
-        ``,
-        html,
-      ].join("\r\n");
-
-      // Use Deno's built-in SMTP (via raw TCP)
       try {
-        const conn = await Deno.connectTls({ hostname: "smtp.gmail.com", port: 465 });
-        const encoder = new TextEncoder();
-        const decoder = new TextDecoder();
-
-        const read = async () => {
-          const buf = new Uint8Array(4096);
-          const n = await conn.read(buf);
-          return n ? decoder.decode(buf.subarray(0, n)) : "";
-        };
-
-        const write = async (cmd: string) => {
-          await conn.write(encoder.encode(cmd + "\r\n"));
-          return await read();
-        };
-
-        await read(); // greeting
-        await write("EHLO localhost");
-        await write(`AUTH LOGIN`);
-        await write(btoa(gmailUser));
-        await write(btoa(gmailPass));
-        await write(`MAIL FROM:<${gmailUser}>`);
-        await write(`RCPT TO:<${gmailReceiver}>`);
-        await write("DATA");
-        await conn.write(encoder.encode(emailBody + "\r\n.\r\n"));
-        await read();
-        await write("QUIT");
-        conn.close();
+        await sendSmtp(
+          gmailReceiver,
+          `Agrocrest Weekly Report: ${startDate} to ${endDate}`,
+          html,
+          `Agrocrest Weekly Report (${startDate} to ${endDate}): Production ${totalCrates} crates ${totalPieces} pieces, Revenue NGN ${totalRevenue}, Expenses NGN ${totalExpenses + totalFeedCost}, Net Profit NGN ${netProfit}.`,
+        );
       } catch (emailErr) {
         console.error("SMTP error:", emailErr);
       }

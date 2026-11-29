@@ -33,7 +33,10 @@ const ForgotPassword = () => {
         body: { email },
       });
 
-      if (error) throw error;
+      if (error) {
+        const errBody = await error.context?.json?.().catch(() => null);
+        throw new Error(errBody?.error || error.message);
+      }
 
       toast.success("OTP sent to your email!");
       setStep("otp");
@@ -72,7 +75,15 @@ const ForgotPassword = () => {
         body: { email, otp, newPassword },
       });
 
-      if (error) throw error;
+      if (error) {
+        const errBody = await error.context?.json?.().catch(() => null);
+        const msg = errBody?.error || error.message;
+        if (msg.includes("Invalid or expired") || msg.includes("Too many")) {
+          setStep("otp");
+          setOtp("");
+        }
+        throw new Error(msg);
+      }
 
       if (data.error) {
         toast.error(data.error);

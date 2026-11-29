@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { afterOnboarding, managerMetrics } from './managerMetrics';
+import { afterOnboarding, filterVisibleBatches, managerMetrics } from './managerMetrics';
 describe('Manager scope and totals', () => {
   test('records before onboarding are excluded, including same-day earlier records', () => {
     const rows = [{ created_at: '2026-11-04T08:59:59Z' }, { created_at: '2026-11-04T09:00:00Z' }, { created_at: '2026-11-05T09:00:00Z' }];
@@ -24,6 +24,14 @@ describe('Manager scope and totals', () => {
   });
   test('monthly sales and expense totals use source amounts', () => {
     const r = managerMetrics([], [{ id: 's', date: '2026-11-04', created_at: '', product_name: 'Egg', buyer_name: '', quantity: 3, unit: 'crate', total_amount: 15000, payment_status: 'paid' }], [{ id: 'e', date: '2026-11-05', created_at: '', expense_type: 'feed', amount: 4000, description: null }]);
-    expect(r.sales).toBe(15000); expect(r.expenses).toBe(4000); expect(r.months[0]).toEqual({ month: '2026-11', eggs: 0, sales: 15000, expenses: 4000 });
+    expect(r.sales).toBe(15000); expect(r.expenses).toBe(4000); expect(r.months[0]).toEqual({ month: '2026-11', eggs: 0, sales: 15000, expenses: 4000, deaths: 0 });
+  });
+  test('hidden batches are excluded while general records and enabled batches remain visible', () => {
+    const rows = [
+      { id: 'general', batch_id: null },
+      { id: 'enabled', batch_id: 'batch-1' },
+      { id: 'hidden', batch_id: 'batch-2' },
+    ];
+    expect(filterVisibleBatches(rows, new Set(['batch-2'])).map(r => r.id)).toEqual(['general', 'enabled']);
   });
 });

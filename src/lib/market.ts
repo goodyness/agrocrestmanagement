@@ -25,26 +25,16 @@ export function podBlockers(lines: PodLine[], total: number, s: PodSettings): st
   return out;
 }
 
-// Reuse signed URLs so the browser cache keeps images instead of re-downloading them on each refresh.
-const urlCache = new Map<string, { url: string; exp: number }>();
-async function signedImages(paths: string[]): Promise<string[]> {
-  const now = Date.now(); const missing = paths.filter(p => (urlCache.get(p)?.exp ?? 0) <= now);
-  if (missing.length) {
-    const { data, error } = await supabase.storage.from('market-products').createSignedUrls(missing, 6 * 3600);
-    if (error) throw error;
-    if (data?.some(d => d.error)) throw new Error('Unable to load product images. Please retry.');
-    (data || []).forEach(d => { if (d.signedUrl && d.path) { urlCache.set(d.path, { url: d.signedUrl, exp: now + 5 * 3600 * 1000 }); const i = new Image(); i.src = d.signedUrl; } });
-  }
-  return paths.map(p => urlCache.get(p)?.url).filter(Boolean) as string[];
-}
+// Load catalog products and short-lived signed image URLs through the server-side market-catalog function.
 export async function loadMarket(admin = false): Promise<MarketProduct[]> {
-  let query = supabase.from('market_products').select('*').order('created_at', { ascending: false });
-  if (!admin) query = query.eq('active', true);
-  const { data, error } = await query; if (error) throw error;
-  const { data: variants, error: ve } = await supabase.from('market_variants').select('*'); if (ve) throw ve;
-  return Promise.all((data || []).map(async p => {
-    const paths = p.image_paths?.length ? p.image_paths : p.image_path ? [p.image_path] : [];
-    const images = await signedImages(paths);
-    return { ...p, images, image: images[0], variants: (variants || []).filter(v => v.product_id === p.id && (admin || v.active)) };
-  }));
+  const { data, error } = await supabase.functions.invoke('market-catalog', { body: { admin } });
+  if (error) throw error;
+  const list = ((data as { products?: MarketProduct[] } | null)?.products || []) as MarketProduct[];
+  list.forEach((p) => {
+    p.images.forEach((url) => {
+      const img = new Image();
+      img.src = url;
+    });
+  });
+  return list;
 }

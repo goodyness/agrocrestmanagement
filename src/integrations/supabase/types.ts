@@ -2033,30 +2033,193 @@ export type Database = {
           },
         ]
       }
+      farm_manager_hidden_batches: {
+        Row: {
+          batch_id: string
+          created_at: string
+          created_by: string | null
+          manager_id: string
+        }
+        Insert: {
+          batch_id: string
+          created_at?: string
+          created_by?: string | null
+          manager_id: string
+        }
+        Update: {
+          batch_id?: string
+          created_at?: string
+          created_by?: string | null
+          manager_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farm_manager_hidden_batches_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "livestock_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "farm_manager_hidden_batches_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "farm_managers"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      farm_manager_report_reminders: {
+        Row: {
+          admin_notified_at: string | null
+          auto_paused_at: string | null
+          manager_id: string
+          prep_reminder_sent_at: string | null
+          reminder_sent_at: string | null
+          report_month: string
+        }
+        Insert: {
+          admin_notified_at?: string | null
+          auto_paused_at?: string | null
+          manager_id: string
+          prep_reminder_sent_at?: string | null
+          reminder_sent_at?: string | null
+          report_month: string
+        }
+        Update: {
+          admin_notified_at?: string | null
+          auto_paused_at?: string | null
+          manager_id?: string
+          prep_reminder_sent_at?: string | null
+          reminder_sent_at?: string | null
+          report_month?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farm_manager_report_reminders_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "farm_managers"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      farm_manager_reports: {
+        Row: {
+          additional_notes: string
+          crates_produced: number | null
+          created_at: string
+          expected_profit: number | null
+          expense_breakdown: Json | null
+          id: string
+          image_paths: string[]
+          manager_id: string
+          observations: string
+          pdf_emailed_at: string | null
+          pdf_path: string | null
+          period_days: number | null
+          report_month: string
+          sales_breakdown: Json | null
+          submitted_at: string
+          summary: string
+          total_expenses: number | null
+          total_sales: number | null
+          updated_at: string
+          voice_note_duration_seconds: number | null
+          voice_note_path: string | null
+        }
+        Insert: {
+          additional_notes?: string
+          crates_produced?: number | null
+          created_at?: string
+          expected_profit?: number | null
+          expense_breakdown?: Json | null
+          id?: string
+          image_paths?: string[]
+          manager_id: string
+          observations?: string
+          pdf_emailed_at?: string | null
+          pdf_path?: string | null
+          period_days?: number | null
+          report_month: string
+          sales_breakdown?: Json | null
+          submitted_at?: string
+          summary?: string
+          total_expenses?: number | null
+          total_sales?: number | null
+          updated_at?: string
+          voice_note_duration_seconds?: number | null
+          voice_note_path?: string | null
+        }
+        Update: {
+          additional_notes?: string
+          crates_produced?: number | null
+          created_at?: string
+          expected_profit?: number | null
+          expense_breakdown?: Json | null
+          id?: string
+          image_paths?: string[]
+          manager_id?: string
+          observations?: string
+          pdf_emailed_at?: string | null
+          pdf_path?: string | null
+          period_days?: number | null
+          report_month?: string
+          sales_breakdown?: Json | null
+          submitted_at?: string
+          summary?: string
+          total_expenses?: number | null
+          total_sales?: number | null
+          updated_at?: string
+          voice_note_duration_seconds?: number | null
+          voice_note_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "farm_manager_reports_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "farm_managers"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
       farm_managers: {
         Row: {
           active: boolean
+          auto_paused_for_month: string | null
           created_by: string | null
           onboarded_at: string
+          pause_reason: string | null
+          paused_at: string | null
           phone: string | null
           preferences: string
           profile_id: string
+          resumed_at: string | null
         }
         Insert: {
           active?: boolean
+          auto_paused_for_month?: string | null
           created_by?: string | null
           onboarded_at?: string
+          pause_reason?: string | null
+          paused_at?: string | null
           phone?: string | null
           preferences?: string
           profile_id: string
+          resumed_at?: string | null
         }
         Update: {
           active?: boolean
+          auto_paused_for_month?: string | null
           created_by?: string | null
           onboarded_at?: string
+          pause_reason?: string | null
+          paused_at?: string | null
           phone?: string | null
           preferences?: string
           profile_id?: string
+          resumed_at?: string | null
         }
         Relationships: [
           {
@@ -3040,6 +3203,7 @@ export type Database = {
           content: string
           created_at: string
           id: string
+          image_paths: string[]
           owner_id: string
           title: string
           updated_at: string
@@ -3048,6 +3212,7 @@ export type Database = {
           content: string
           created_at?: string
           id?: string
+          image_paths?: string[]
           owner_id: string
           title: string
           updated_at?: string
@@ -3056,6 +3221,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
+          image_paths?: string[]
           owner_id?: string
           title?: string
           updated_at?: string
@@ -3681,11 +3847,33 @@ export type Database = {
           },
         ]
       }
+      password_reset_rate_limits: {
+        Row: {
+          action: string
+          created_at: string
+          email: string
+          id: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          email: string
+          id?: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          email?: string
+          id?: string
+        }
+        Relationships: []
+      }
       password_reset_tokens: {
         Row: {
           created_at: string
           email: string
           expires_at: string
+          failed_attempts: number
           id: string
           otp_code: string
           used: boolean
@@ -3694,6 +3882,7 @@ export type Database = {
           created_at?: string
           email: string
           expires_at: string
+          failed_attempts?: number
           id?: string
           otp_code: string
           used?: boolean
@@ -3702,6 +3891,7 @@ export type Database = {
           created_at?: string
           email?: string
           expires_at?: string
+          failed_attempts?: number
           id?: string
           otp_code?: string
           used?: boolean
@@ -5151,11 +5341,34 @@ export type Database = {
           total_withdrawn: number
         }[]
       }
+      has_app_role: {
+        Args: { _role: Database["public"]["Enums"]["app_role"] }
+        Returns: boolean
+      }
       increment_batch_ages: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
+      is_app_admin: { Args: never; Returns: boolean }
       is_farm_manager: { Args: never; Returns: boolean }
+      is_farm_staff: { Args: never; Returns: boolean }
       is_partner: { Args: never; Returns: boolean }
       manager_can_read: { Args: { _created_at: string }; Returns: boolean }
+      manager_can_read_record: {
+        Args: { _batch_id: string; _created_at: string }
+        Returns: boolean
+      }
+      manager_can_read_sale: {
+        Args: { _batch_id: string; _created_at: string; _sale_id: string }
+        Returns: boolean
+      }
+      manager_has_pending_report: {
+        Args: { _manager_id?: string }
+        Returns: boolean
+      }
+      manager_is_active: { Args: never; Returns: boolean }
+      manager_required_report_month: {
+        Args: { _now?: string; _onboarded_at: string }
+        Returns: string
+      }
       market_create_order:
         | { Args: { _customer: Json; _items: Json }; Returns: Json }
         | {
