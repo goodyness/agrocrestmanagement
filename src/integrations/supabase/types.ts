@@ -3138,6 +3138,363 @@ export type Database = {
           },
         ]
       }
+      loyalty_accounts: {
+        Row: {
+          broken_at: string | null
+          count_before_break: number | null
+          created_at: string
+          current_count: number
+          customer_id: string
+          cycle_number: number
+          id: string
+          last_purchase_at: string | null
+          last_purchase_date: string | null
+          last_warning_sent_for_date: string | null
+          qr_token: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          broken_at?: string | null
+          count_before_break?: number | null
+          created_at?: string
+          current_count?: number
+          customer_id: string
+          cycle_number?: number
+          id?: string
+          last_purchase_at?: string | null
+          last_purchase_date?: string | null
+          last_warning_sent_for_date?: string | null
+          qr_token?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          broken_at?: string | null
+          count_before_break?: number | null
+          created_at?: string
+          current_count?: number
+          customer_id?: string
+          cycle_number?: number
+          id?: string
+          last_purchase_at?: string | null
+          last_purchase_date?: string | null
+          last_warning_sent_for_date?: string | null
+          qr_token?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_accounts_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: true
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loyalty_audit_logs: {
+        Row: {
+          account_id: string | null
+          action: string
+          actor_id: string | null
+          created_at: string
+          customer_id: string | null
+          details: Json
+          id: string
+        }
+        Insert: {
+          account_id?: string | null
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          customer_id?: string | null
+          details?: Json
+          id?: string
+        }
+        Update: {
+          account_id?: string | null
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          customer_id?: string | null
+          details?: Json
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_audit_logs_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "loyalty_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_audit_logs_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loyalty_auth_rate_limits: {
+        Row: {
+          attempts: number
+          key: string
+          window_start: string
+        }
+        Insert: {
+          attempts?: number
+          key: string
+          window_start?: string
+        }
+        Update: {
+          attempts?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
+      loyalty_rewards: {
+        Row: {
+          account_id: string
+          customer_id: string
+          cycle_number: number
+          delivered_at: string | null
+          delivered_by: string | null
+          id: string
+          reward_name: string
+          status: string
+          target_count: number
+          tier_id: string
+          unlocked_at: string
+        }
+        Insert: {
+          account_id: string
+          customer_id: string
+          cycle_number: number
+          delivered_at?: string | null
+          delivered_by?: string | null
+          id?: string
+          reward_name: string
+          status?: string
+          target_count: number
+          tier_id: string
+          unlocked_at?: string
+        }
+        Update: {
+          account_id?: string
+          customer_id?: string
+          cycle_number?: number
+          delivered_at?: string | null
+          delivered_by?: string | null
+          id?: string
+          reward_name?: string
+          status?: string
+          target_count?: number
+          tier_id?: string
+          unlocked_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_rewards_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "loyalty_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_rewards_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_rewards_tier_id_fkey"
+            columns: ["tier_id"]
+            isOneToOne: false
+            referencedRelation: "loyalty_tiers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loyalty_settings: {
+        Row: {
+          id: string
+          is_active: boolean
+          max_gap_days: number
+          max_stamps_per_day: number
+          singleton: boolean
+          updated_at: string
+          updated_by: string | null
+          warning_days_before: number
+        }
+        Insert: {
+          id?: string
+          is_active?: boolean
+          max_gap_days?: number
+          max_stamps_per_day?: number
+          singleton?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          warning_days_before?: number
+        }
+        Update: {
+          id?: string
+          is_active?: boolean
+          max_gap_days?: number
+          max_stamps_per_day?: number
+          singleton?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          warning_days_before?: number
+        }
+        Relationships: []
+      }
+      loyalty_staff_permissions: {
+        Row: {
+          can_record_sales: boolean
+          can_redeem_rewards: boolean
+          granted_by: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          can_record_sales?: boolean
+          can_redeem_rewards?: boolean
+          granted_by?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          can_record_sales?: boolean
+          can_redeem_rewards?: boolean
+          granted_by?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_staff_permissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loyalty_stamps: {
+        Row: {
+          account_id: string
+          created_at: string
+          customer_id: string
+          cycle_number: number
+          id: string
+          product_name: string
+          quantity: number
+          recorded_by: string | null
+          sale_date: string
+          sale_id: string | null
+          slot_number: number
+          total_amount: number
+          unit: string
+          voided_at: string | null
+          voided_by: string | null
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          customer_id: string
+          cycle_number: number
+          id?: string
+          product_name: string
+          quantity: number
+          recorded_by?: string | null
+          sale_date: string
+          sale_id?: string | null
+          slot_number: number
+          total_amount: number
+          unit: string
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          customer_id?: string
+          cycle_number?: number
+          id?: string
+          product_name?: string
+          quantity?: number
+          recorded_by?: string | null
+          sale_date?: string
+          sale_id?: string | null
+          slot_number?: number
+          total_amount?: number
+          unit?: string
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_stamps_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "loyalty_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_stamps_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_stamps_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: true
+            referencedRelation: "sales_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loyalty_tiers: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          reward_description: string | null
+          reward_name: string
+          target_count: number
+          tier_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          reward_description?: string | null
+          reward_name: string
+          target_count: number
+          tier_order: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          reward_description?: string | null
+          reward_name?: string
+          target_count?: number
+          tier_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       maintenance_logs: {
         Row: {
           branch_id: string | null
@@ -5351,6 +5708,37 @@ export type Database = {
       is_farm_manager: { Args: never; Returns: boolean }
       is_farm_staff: { Args: never; Returns: boolean }
       is_partner: { Args: never; Returns: boolean }
+      loyalty_can_record_sale: { Args: never; Returns: boolean }
+      loyalty_can_view_account: {
+        Args: { _account_id: string }
+        Returns: boolean
+      }
+      loyalty_has_permission: { Args: { _redeem?: boolean }; Returns: boolean }
+      loyalty_record_sale_and_stamp: {
+        Args: {
+          _amount_paid?: number
+          _batch_id?: string
+          _branch_id?: string
+          _customer_id: string
+          _payment_status?: string
+          _price_per_unit: number
+          _product_name: string
+          _product_type: string
+          _quantity: number
+          _sale_date?: string
+          _unit: string
+        }
+        Returns: Json
+      }
+      loyalty_redeem_reward: { Args: { _reward_id: string }; Returns: Json }
+      loyalty_reset_cycle: {
+        Args: { _account_id: string; _note?: string }
+        Returns: Json
+      }
+      loyalty_restore_streak: {
+        Args: { _account_id: string; _note?: string }
+        Returns: Json
+      }
       manager_can_read: { Args: { _created_at: string }; Returns: boolean }
       manager_can_read_record: {
         Args: { _batch_id: string; _created_at: string }

@@ -1,4 +1,5 @@
 # Requested upgrades
+- [ ] Apply database-only AgroCrest Rewards tables, atomic RPCs, scoped RLS, generated types and SQL rule tests.
 - [x] Add post-onboarding mortality records for managers and dedicated pages with a dismissible left menu and analytics home.
 - [x] Allow image uploads on farm manager notes.
 - [x] Add quick-fix button and modal for layer egg production records missing a crate price.
