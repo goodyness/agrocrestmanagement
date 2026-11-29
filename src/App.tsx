@@ -14,6 +14,7 @@ import FarmSummary from "./pages/FarmSummary";
 import NotFound from "./pages/NotFound";
 import CustomerPortal from "./pages/CustomerPortal";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
+import PWAUpdateController from "./components/PWAUpdateController";
 import BatchTrace from "./pages/BatchTrace";
 import Shop from "./pages/Shop";
 import ShopProduct from "./pages/ShopProduct";
@@ -51,6 +52,7 @@ const App = () => (
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <PWAUpdateController />
           <PWAInstallPrompt />
         </BrowserRouter>
       </TooltipProvider>
