@@ -112,7 +112,9 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
 
   const loadCustomers = async () => {
     let q = supabase.from("customers").select("id, name").eq("is_active", true).order("name");
-    if (batch?.branch_id) q = q.eq("branch_id", batch.branch_id);
+    if (batch?.branch_id) {
+      q = q.or(`branch_id.eq.${batch.branch_id},branch_id.is.null`);
+    }
     const { data } = await q;
     setCustomers(data || []);
   };

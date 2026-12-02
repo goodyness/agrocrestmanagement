@@ -24,6 +24,7 @@ interface Customer {
   customer_type: string;
   notes: string | null;
   is_active: boolean;
+  branch_id?: string | null;
   created_at: string;
   total_purchases?: number;
   total_paid?: number;
@@ -125,12 +126,15 @@ const CustomersTab = () => {
     setImportLoading(true);
 
     // Check if customer already exists with this name
-    const { data: existingCustomer } = await supabase
+    let existingQuery = supabase
       .from("customers")
       .select("id")
       .ilike("name", buyerName)
-      .eq("branch_id", currentBranchId)
-      .single();
+      .limit(1);
+    if (currentBranchId) {
+      existingQuery = existingQuery.or(`branch_id.eq.${currentBranchId},branch_id.is.null`);
+    }
+    const { data: existingCustomer } = await existingQuery.maybeSingle();
 
     let customerId: string;
 
@@ -189,7 +193,9 @@ const CustomersTab = () => {
 
   const fetchCustomers = async () => {
     let query = supabase.from("customers").select("*").order("name");
-    if (currentBranchId) query = query.eq("branch_id", currentBranchId);
+    if (currentBranchId) {
+      query = query.or(`branch_id.eq.${currentBranchId},branch_id.is.null`);
+    }
     const { data: customersData } = await query;
 
     // Fetch sales totals for each customer
@@ -691,11 +697,16 @@ const CustomersTab = () => {
                     >
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <p className="font-semibold">{customer.name}</p>
                             <Badge variant={customer.customer_type === "wholesale" ? "default" : "secondary"}>
                               {customer.customer_type}
                             </Badge>
+                            {!customer.branch_id && (
+                              <Badge variant="outline" className="text-[10px]">
+                                All Branches · Rewards
+                              </Badge>
+                            )}
                           </div>
                           {customer.phone && (
                             <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
