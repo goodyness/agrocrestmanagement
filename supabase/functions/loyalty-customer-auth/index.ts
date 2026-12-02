@@ -50,40 +50,41 @@ const maskPhone = (phone: string | null) => {
 };
 
 // deno-lint-ignore no-explicit-any
-async function findCustomerByIdentifier(db: any, raw: string) {
+async function findCustomerByIdentifier(db: any, raw: string, includeInactive = false) {
   const value = raw.trim();
   if (value.includes('@')) {
     const email = normalizeEmail(value);
-    const { data } = await db
+    let q = db
       .from('customers')
       .select('id, name, phone, email, customer_type, is_active')
       .ilike('email', email)
-      .eq('is_active', true)
-      .limit(1)
-      .maybeSingle();
+      .limit(1);
+    if (!includeInactive) q = q.eq('is_active', true);
+    const { data } = await q.maybeSingle();
     return data;
   }
 
   const variants = phoneVariants(value);
   if (!variants.length) return null;
-  const { data: exact } = await db
+  let exactQ = db
     .from('customers')
     .select('id, name, phone, email, customer_type, is_active')
     .in('phone', variants)
-    .eq('is_active', true)
-    .limit(1)
-    .maybeSingle();
+    .limit(1);
+  if (!includeInactive) exactQ = exactQ.eq('is_active', true);
+  const { data: exact } = await exactQ.maybeSingle();
   if (exact) return exact;
 
   const digits = normalizePhoneDigits(value);
   if (digits.length < 7) return null;
   const tail = digits.slice(-7);
-  const { data: candidates } = await db
+  let candQ = db
     .from('customers')
     .select('id, name, phone, email, customer_type, is_active')
     .ilike('phone', `%${tail}%`)
-    .eq('is_active', true)
-    .limit(10);
+    .limit(15);
+  if (!includeInactive) candQ = candQ.eq('is_active', true);
+  const { data: candidates } = await candQ;
 
   return (
     (candidates || []).find(
@@ -251,17 +252,31 @@ Deno.serve(async (req) => {
       }
 
       if (cleanEmail) {
-        const existingByEmail = await findCustomerByIdentifier(db, cleanEmail);
+        const existingByEmail = await findCustomerByIdentifier(db, cleanEmail, true);
         if (existingByEmail) {
           return respond(
-            { error: 'An account with this email already exists. Switch to Sign In to open your Loyalty Book.' },
+            { error: 'An account with this email already exists. Switch to Sign In or use another email.' },
+            409,
+          );
+        }
+
+        const { data: existingProfile } = await db
+          .from('profiles')
+          .select('id')
+          .ilike('email', cleanEmail)
+          .limit(1)
+          .maybeSingle();
+
+        if (existingProfile) {
+          return respond(
+            { error: 'This email is already registered on another farm account. Please use a different email.' },
             409,
           );
         }
       }
 
       if (cleanPhone) {
-        const existingByPhone = await findCustomerByIdentifier(db, cleanPhone);
+        const existingByPhone = await findCustomerByIdentifier(db, cleanPhone, true);
         if (existingByPhone) {
           return respond(
             { error: 'An account with this phone number already exists. Switch to Sign In to open your Loyalty Book.' },
@@ -286,6 +301,12 @@ Deno.serve(async (req) => {
         .single();
 
       if (insertError || !created) {
+        if (insertError?.code === '23505') {
+          return respond(
+            { error: 'This phone number or email is already registered to a customer.' },
+            409,
+          );
+        }
         console.error('Customer registration failed:', insertError);
         return respond({ error: 'Could not create customer account. Please try again.' }, 500);
       }
