@@ -113,6 +113,20 @@
       "when": 1795942597120,
       "tag": "0015_agrocrest_rewards_database",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796197318962,
+      "tag": "0016_rewards_history_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796197378184,
+      "tag": "0017_rewards_canonical_unpaid_status",
+      "breakpoints": true
     }
   ]
 }

@@ -9,3 +9,5 @@
 - Manager sections use URL-addressable pages under /dashboard/manager with a shared dismissible navigation shell; analytics stays on Home so record pages remain focused.
 - Market and manager emails share Nodemailer SMTP transport for standards-compliant MIME headers, because the old mailer's quoted-printable subject wrapping corrupts email structure.
 - Rewards mutations run through row-locked database RPCs using protected roles; scoped reads preserve assigned-partner and manager visibility, and sales retain canonical credit enforcement and atomic batch linkage.
+- Rewards unpaid inputs normalize to canonical sales payment status in the RPC; history guards preserve stamp facts and append-only audit events so all clients share the same accounting and integrity rules.
+- Scheduled Rewards checks use managed HTTP scheduling and the shared cron-auth helper, never embedded credentials, so daily jobs retain protected server-side authorization.
