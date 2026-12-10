@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -7,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
-import { Users, Shield, UserCog, Ban, UserCheck, Trash2 } from "lucide-react";
+import { Users, Shield, UserCog, Ban, UserCheck, Trash2, MapPin } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import SuspendUserDialog from "./dialogs/SuspendUserDialog";
 import { logActivity } from "@/lib/activityLogger";
@@ -19,47 +20,93 @@ interface Profile {
   phone: string | null;
   profile_photo: string | null;
   role: string;
+  branch_id: string | null;
+  effective_role?: string;
+  effective_branch_id?: string | null;
   created_at: string;
   is_suspended?: boolean;
   suspended_at?: string | null;
   suspended_reason?: string | null;
 }
 
+interface Branch {
+  id: string;
+  name: string;
+}
+
 const UsersTab = () => {
+  const queryClient = useQueryClient();
   const [users, setUsers] = useState<Profile[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
   const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<Profile | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
-    fetchUsers();
+    void fetchUsers();
   }, []);
 
   const fetchUsers = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .order("created_at", { ascending: false });
+    const [
+      { data: profileRows, error },
+      { data: branchRows },
+      { data: partnerRows },
+      { data: roleRows },
+    ] = await Promise.all([
+      supabase.from("profiles").select("*").order("created_at", { ascending: false }),
+      supabase.from("branches").select("id, name").eq("is_active", true).order("name"),
+      supabase.from("partners").select("profile_id, branch_id"),
+      supabase.from("user_roles").select("user_id, role"),
+    ]);
 
     if (error) {
       toast.error("Failed to load users");
-    } else {
-      setUsers(data || []);
+      setLoading(false);
+      return;
     }
+
+    const partnerByUser = new Map(
+      (partnerRows || []).map((p) => [p.profile_id, p]),
+    );
+    const rolesByUser = new Map<string, string[]>();
+    for (const r of roleRows || []) {
+      const list = rolesByUser.get(r.user_id) || [];
+      list.push(r.role);
+      rolesByUser.set(r.user_id, list);
+    }
+
+    const enriched: Profile[] = (profileRows || []).map((u) => {
+      const partner = partnerByUser.get(u.id);
+      const roles = rolesByUser.get(u.id) || [];
+      let effectiveRole = u.role as string;
+      if (roles.includes("farm_manager")) effectiveRole = "farm_manager";
+      else if (roles.includes("admin") || u.role === "admin") effectiveRole = "admin";
+      else if (roles.includes("partner") || u.role === "partner" || partner) effectiveRole = "partner";
+
+      return {
+        ...u,
+        effective_role: effectiveRole,
+        effective_branch_id: u.branch_id ?? partner?.branch_id ?? null,
+      };
+    });
+
+    setUsers(enriched);
+    setBranches(branchRows || []);
     setLoading(false);
   };
 
   const handleRoleChange = async (userId: string, newRole: string) => {
-    if (newRole === 'admin') {
-      const { data: adminCheck } = await supabase.rpc('admin_exists');
+    if (newRole === "admin") {
+      const { data: adminCheck } = await supabase.rpc("admin_exists");
       if (adminCheck) {
         toast.error("An admin account already exists. Only one admin is allowed.");
         return;
       }
     }
 
+    const target = users.find((u) => u.id === userId);
     const { error } = await supabase
       .from("profiles")
       .update({ role: newRole as any })
@@ -71,11 +118,51 @@ const UsersTab = () => {
       if (newRole === "partner") {
         const { data: existing } = await supabase.from("partners").select("id").eq("profile_id", userId).maybeSingle();
         if (!existing) {
-          await supabase.from("partners").insert({ profile_id: userId } as any);
+          await supabase.from("partners").insert({
+            profile_id: userId,
+            branch_id: target?.effective_branch_id ?? null,
+          } as any);
         }
       }
+      queryClient.invalidateQueries({ queryKey: ["workers-for-assignment"] });
       toast.success("User role updated successfully");
-      fetchUsers();
+      void fetchUsers();
+    }
+  };
+
+  const handleBranchChange = async (user: Profile, value: string) => {
+    const newBranchId = value === "none" ? null : value;
+    setActionLoading(true);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ branch_id: newBranchId })
+        .eq("id", user.id);
+
+      if (error) {
+        toast.error("Failed to update branch: " + error.message);
+        return;
+      }
+
+      if (user.effective_role === "partner" || user.role === "partner") {
+        await supabase
+          .from("partners")
+          .update({ branch_id: newBranchId })
+          .eq("profile_id", user.id);
+      }
+
+      const branchName = branches.find((b) => b.id === newBranchId)?.name || "Unassigned";
+      await logActivity("update", "user", user.id, {
+        action: "branch_assigned",
+        branch: branchName,
+        user_name: user.name,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["workers-for-assignment"] });
+      toast.success(`Branch updated to ${branchName}`);
+      void fetchUsers();
+    } finally {
+      setActionLoading(false);
     }
   };
 
@@ -114,7 +201,7 @@ const UsersTab = () => {
         user_name: selectedUser.name,
       });
       toast.success(`${selectedUser.name} has been suspended`);
-      fetchUsers();
+      void fetchUsers();
       setSuspendDialogOpen(false);
     }
     setActionLoading(false);
@@ -141,7 +228,7 @@ const UsersTab = () => {
         user_name: user.name,
       });
       toast.success(`${user.name} has been restored`);
-      fetchUsers();
+      void fetchUsers();
     }
     setActionLoading(false);
   };
@@ -154,11 +241,16 @@ const UsersTab = () => {
       if (error || (data as any)?.error) throw new Error(error?.message || (data as any)?.error);
       await logActivity("delete", "user", user.id, { user_name: user.name });
       toast.success(`${user.name} deleted`);
-      fetchUsers();
+      void fetchUsers();
     } catch (e: any) {
       toast.error(e.message || "Failed to delete user");
     }
     setActionLoading(false);
+  };
+
+  const getBranchName = (branchId: string | null | undefined) => {
+    if (!branchId) return "Unassigned";
+    return branches.find((b) => b.id === branchId)?.name || "Unknown";
   };
 
   if (loading) {
@@ -179,10 +271,10 @@ const UsersTab = () => {
             <Users className="h-5 w-5 text-primary" />
             <CardTitle>User Management</CardTitle>
           </div>
-          <CardDescription>Manage user accounts and permissions</CardDescription>
+          <CardDescription>Manage user accounts, roles, and branch assignments</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
+          <div className="rounded-md border overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -190,118 +282,152 @@ const UsersTab = () => {
                   <TableHead>Email</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>Role</TableHead>
+                  <TableHead>Branch</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Joined</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.map((user) => (
-                  <TableRow key={user.id} className={user.is_suspended ? "bg-destructive/5" : ""}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Avatar>
-                          <AvatarImage src={user.profile_photo || ""} />
-                          <AvatarFallback className="bg-primary/10 text-primary">
-                            {user.name.charAt(0).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="font-medium">{user.name}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <span className="text-sm text-muted-foreground">{user.email || "N/A"}</span>
-                    </TableCell>
-                    <TableCell>
-                      <span className="text-sm text-muted-foreground">{user.phone || "N/A"}</span>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={user.role === "admin" ? "default" : "secondary"} className="capitalize">
-                        {user.role === "admin" && <Shield className="h-3 w-3 mr-1" />}
-                        {user.role}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {user.is_suspended ? (
-                        <div>
-                          <Badge variant="destructive" className="mb-1">
-                            <Ban className="h-3 w-3 mr-1" />
-                            Suspended
+                {users.map((user) => {
+                  const displayRole = user.effective_role || user.role;
+                  const branchId = user.effective_branch_id ?? null;
+                  const isManager = displayRole === "farm_manager";
+
+                  return (
+                    <TableRow key={user.id} className={user.is_suspended ? "bg-destructive/5" : ""}>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <Avatar>
+                            <AvatarImage src={user.profile_photo || ""} />
+                            <AvatarFallback className="bg-primary/10 text-primary">
+                              {user.name.charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="font-medium whitespace-nowrap">{user.name}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-sm text-muted-foreground">{user.email || "N/A"}</span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-sm text-muted-foreground">{user.phone || "N/A"}</span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={displayRole === "admin" ? "default" : "secondary"} className="capitalize whitespace-nowrap">
+                          {displayRole === "admin" && <Shield className="h-3 w-3 mr-1" />}
+                          {displayRole.replace("_", " ")}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-1.5">
+                          <Badge variant={branchId ? "outline" : "secondary"} className="w-fit whitespace-nowrap text-xs">
+                            <MapPin className="h-3 w-3 mr-1" />
+                            {getBranchName(branchId)}
                           </Badge>
-                          {user.suspended_at && (
-                            <p className="text-xs text-muted-foreground">
-                              {formatDistanceToNow(new Date(user.suspended_at), { addSuffix: true })}
-                            </p>
+                          <Select
+                            value={branchId || "none"}
+                            onValueChange={(value) => void handleBranchChange(user, value)}
+                            disabled={actionLoading}
+                          >
+                            <SelectTrigger className="w-[150px] h-8 text-xs">
+                              <SelectValue placeholder="Assign branch" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">Unassigned</SelectItem>
+                              {branches.map((branch) => (
+                                <SelectItem key={branch.id} value={branch.id}>
+                                  {branch.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {user.is_suspended ? (
+                          <div>
+                            <Badge variant="destructive" className="mb-1">
+                              <Ban className="h-3 w-3 mr-1" />
+                              Suspended
+                            </Badge>
+                            {user.suspended_at && (
+                              <p className="text-xs text-muted-foreground">
+                                {formatDistanceToNow(new Date(user.suspended_at), { addSuffix: true })}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <Badge variant="outline" className="text-success border-success">
+                            <UserCheck className="h-3 w-3 mr-1" />
+                            Active
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                        {user.created_at ? new Date(user.created_at).toLocaleDateString() : "N/A"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          {displayRole !== "admin" && (
+                            <>
+                              {user.is_suspended ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => void handleRestoreUser(user)}
+                                  disabled={actionLoading}
+                                  className="text-success border-success hover:bg-success/10"
+                                >
+                                  <UserCheck className="h-4 w-4 mr-1" />
+                                  Restore
+                                </Button>
+                              ) : (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleSuspendClick(user)}
+                                  disabled={actionLoading}
+                                  className="text-destructive border-destructive hover:bg-destructive/10"
+                                >
+                                  <Ban className="h-4 w-4 mr-1" />
+                                  Suspend
+                                </Button>
+                              )}
+                            </>
+                          )}
+                          {!isManager && (
+                            <Select
+                              value={displayRole}
+                              onValueChange={(value) => void handleRoleChange(user.id, value)}
+                            >
+                              <SelectTrigger className="w-28">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="worker">Worker</SelectItem>
+                                <SelectItem value="partner">Partner</SelectItem>
+                                <SelectItem value="admin">Admin</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          )}
+                          {displayRole !== "admin" && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-destructive hover:bg-destructive/10 h-9 w-9"
+                              onClick={() => void handleDeleteUser(user)}
+                              disabled={actionLoading}
+                              title="Delete user"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
                           )}
                         </div>
-                      ) : (
-                        <Badge variant="outline" className="text-success border-success">
-                          <UserCheck className="h-3 w-3 mr-1" />
-                          Active
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {new Date(user.created_at).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {user.role !== "admin" && (
-                          <>
-                            {user.is_suspended ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleRestoreUser(user)}
-                                disabled={actionLoading}
-                                className="text-success border-success hover:bg-success/10"
-                              >
-                                <UserCheck className="h-4 w-4 mr-1" />
-                                Restore
-                              </Button>
-                            ) : (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleSuspendClick(user)}
-                                disabled={actionLoading}
-                                className="text-destructive border-destructive hover:bg-destructive/10"
-                              >
-                                <Ban className="h-4 w-4 mr-1" />
-                                Suspend
-                              </Button>
-                            )}
-                          </>
-                        )}
-                        <Select
-                          value={user.role}
-                          onValueChange={(value) => handleRoleChange(user.id, value)}
-                        >
-                          <SelectTrigger className="w-28">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="worker">Worker</SelectItem>
-                            <SelectItem value="partner">Partner</SelectItem>
-                            <SelectItem value="admin">Admin</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        {user.role !== "admin" && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="text-destructive hover:bg-destructive/10 h-9 w-9"
-                            onClick={() => handleDeleteUser(user)}
-                            disabled={actionLoading}
-                            title="Delete user"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>

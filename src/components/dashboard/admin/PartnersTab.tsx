@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, Handshake, Link2 } from "lucide-react";
+import { Plus, Trash2, Handshake, Link2, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import AddPartnerDialog from "./dialogs/AddPartnerDialog";
 import ManagePartnerBatchesDialog from "./dialogs/ManagePartnerBatchesDialog";
@@ -18,7 +18,7 @@ const PartnersTab = () => {
     setLoading(true);
     const { data, error } = await supabase
       .from("partners")
-      .select("*, profiles!partners_profile_id_fkey(name, email), partner_batches(id, batch_id, share_percentage, investment_amount)")
+      .select("*, branches(name), profiles!partners_profile_id_fkey(name, email, branch_id), partner_batches(id, batch_id, share_percentage, investment_amount)")
       .order("created_at", { ascending: false });
     if (error) toast.error(error.message);
     else setPartners(data || []);
@@ -73,6 +73,10 @@ const PartnersTab = () => {
                     <p className="text-xs text-muted-foreground truncate">{p.profiles?.email}</p>
                     {p.phone && <p className="text-xs text-muted-foreground">📞 {p.phone}</p>}
                     <div className="flex items-center gap-2 mt-2 flex-wrap">
+                      <Badge variant="outline" className="text-xs">
+                        <MapPin className="h-3 w-3 mr-1" />
+                        {p.branches?.name || (p.branch_id || p.profiles?.branch_id ? "Assigned branch" : "No branch")}
+                      </Badge>
                       <Badge variant="secondary" className="text-xs">
                         {p.partner_batches?.length || 0} batch{(p.partner_batches?.length || 0) === 1 ? "" : "es"}
                       </Badge>

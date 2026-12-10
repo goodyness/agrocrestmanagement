@@ -48,15 +48,23 @@ const Dashboard = () => {
     if (user) {
       // Fetch user profile to get role and suspension status
       const fetchUserProfile = async () => {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("role, name, is_suspended, suspended_at, suspended_reason")
-          .eq("id", user.id)
-          .single();
+        const [{ data, error }, { data: roleRows }, { data: partnerRow }] = await Promise.all([
+          supabase
+            .from("profiles")
+            .select("role, name, is_suspended, suspended_at, suspended_reason")
+            .eq("id", user.id)
+            .single(),
+          supabase.from("user_roles").select("role").eq("user_id", user.id),
+          supabase.from("partners").select("id").eq("profile_id", user.id).maybeSingle(),
+        ]);
 
-        const { data: managerRole } = await supabase.from('user_roles').select('role').eq('user_id', user.id).eq('role', 'farm_manager').maybeSingle();
+        const roles = (roleRows || []).map((r) => r.role);
         if (!error && data) {
-          setUserProfile({ ...data, role: managerRole ? 'farm_manager' : data.role });
+          let resolvedRole = data.role;
+          if (roles.includes("farm_manager")) resolvedRole = "farm_manager";
+          else if (roles.includes("admin") || data.role === "admin") resolvedRole = "admin";
+          else if (roles.includes("partner") || data.role === "partner" || partnerRow) resolvedRole = "partner";
+          setUserProfile({ ...data, role: resolvedRole });
         }
         setLoading(false);
       };
