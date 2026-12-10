@@ -1,9 +1,9 @@
 # Requested upgrades
-- [ ] Verify live Rewards migration and run rollback-only database integration tests.
-- [ ] Deploy the four Rewards functions and verify required runtime configuration.
-- [ ] Schedule the authenticated daily Rewards streak check at 07:00 UTC.
-- [ ] Smoke-test Rewards endpoints and CORS without changing frontend files.
-- [ ] Apply database-only AgroCrest Rewards tables, atomic RPCs, scoped RLS, generated types and SQL rule tests.
+- [x] Verify live Rewards migration and run rollback-only database integration tests.
+- [x] Deploy the four Rewards functions and verify required runtime configuration.
+- [x] Schedule the authenticated daily Rewards streak check at 07:00 UTC.
+- [x] Smoke-test Rewards endpoints and CORS without changing frontend files.
+- [x] Apply database-only AgroCrest Rewards tables, atomic RPCs, scoped RLS, generated types and SQL rule tests.
 - [x] Add post-onboarding mortality records for managers and dedicated pages with a dismissible left menu and analytics home.
 - [x] Allow image uploads on farm manager notes.
 - [x] Add quick-fix button and modal for layer egg production records missing a crate price.
