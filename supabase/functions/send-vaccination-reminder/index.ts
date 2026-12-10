@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAdminOrCron } from "../_shared/auth.ts";
+import { escapeHtml } from "../_shared/html.ts";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
 const corsHeaders = {
@@ -13,9 +14,9 @@ serve(async (req: Request) => {
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const auth = await requireAdminOrCron(req, corsHeaders);
+    if (auth instanceof Response) return auth;
+    const supabase = auth.db;
 
     // Use Gmail SMTP credentials (same as farm summary)
     const gmailUser = Deno.env.get("GMAIL_USER")!;
@@ -33,7 +34,8 @@ serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const isTest = body.test === true;
     const branchId = body.branchId;
-    const branchName = body.branchName || "All Branches";
+    const branchName = String(body.branchName || "All Branches").replace(/[\r\n]+/g, " ").slice(0, 120);
+    const safeBranchName = escapeHtml(branchName);
 
     console.log(`Processing vaccination reminder - Test: ${isTest}, Branch: ${branchName}`);
 
@@ -92,9 +94,9 @@ serve(async (req: Request) => {
       // Include if due tomorrow or overdue (for test, include all)
       if (isTest || daysUntil <= 1) {
         upcomingVaccinations.push({
-          vaccineName: schedule.vaccination_types?.name || "Unknown",
-          vaccineDescription: schedule.vaccination_types?.description || "",
-          livestockCategory: schedule.livestock_categories?.name || "Unknown",
+          vaccineName: escapeHtml(schedule.vaccination_types?.name || "Unknown"),
+          vaccineDescription: escapeHtml(schedule.vaccination_types?.description || ""),
+          livestockCategory: escapeHtml(schedule.livestock_categories?.name || "Unknown"),
           dueDate: nextDue,
           daysUntil,
           isOverdue: daysUntil < 0,
@@ -140,7 +142,7 @@ serve(async (req: Request) => {
         <span style="font-size: 36px;">💉</span>
       </div>
       <h1 style="color: white; margin: 0; font-size: 28px;">Vaccination Reminder</h1>
-      <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0; font-size: 16px;">Agrocrest Farm - ${branchName}</p>
+      <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0 0; font-size: 16px;">Agrocrest Farm - ${safeBranchName}</p>
     </div>
     
     <div style="background: white; padding: 30px; border-radius: 0 0 16px 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">

@@ -127,6 +127,13 @@
       "when": 1796197378184,
       "tag": "0017_rewards_canonical_unpaid_status",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796923793782,
+      "tag": "0018_secure_selected_records_and_uploads",
+      "breakpoints": true
     }
   ]
 }

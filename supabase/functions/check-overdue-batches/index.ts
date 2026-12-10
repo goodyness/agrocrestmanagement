@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { requireAdminOrCron } from "../_shared/auth.ts";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
 const corsHeaders = {
@@ -14,9 +14,9 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-    const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
+    const auth = await requireAdminOrCron(req, corsHeaders);
+    if (auth instanceof Response) return auth;
+    const supabase = auth.db;
 
     const gmailUser = Deno.env.get("GMAIL_USER");
     const gmailPass = Deno.env.get("GMAIL_APP_PASSWORD");
@@ -77,7 +77,7 @@ serve(async (req) => {
         for (const r of recipients) {
           try {
             await smtp.send({ from: gmailUser!, to: r.email, subject, content: `Batch overdue: expected ${b.expected_arrival_date}. ${daysLate} days late.`, html });
-          } catch (e) { console.error("mail send failed", r.email, e); }
+          } catch (e) { console.error("Failed to send an overdue-batch email", e); }
         }
       }
 

@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 import { requireAdminOrCron } from "../_shared/auth.ts";
+import { escapeHtml } from "../_shared/html.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -94,16 +95,16 @@ const handler = async (req: Request): Promise<Response> => {
     // Build mortality details
     const mortalityRows = mortality?.map((m: any) => `
       <tr>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb;">${m.livestock_categories?.name || 'Unknown'}</td>
+        <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(m.livestock_categories?.name || 'Unknown')}</td>
         <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; text-align: center; color: #dc2626; font-weight: 600;">${m.quantity_dead}</td>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">${m.reason || 'Not specified'}</td>
+        <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; color: #6b7280;">${escapeHtml(m.reason || 'Not specified')}</td>
       </tr>
     `).join("") || '<tr><td colspan="3" style="padding: 12px; text-align: center; color: #22c55e;">✓ No mortality recorded</td></tr>';
 
     // Build livestock census
     const censusRows = census?.map((c: any) => `
       <tr>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb;">${c.livestock_categories?.name}</td>
+        <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(c.livestock_categories?.name)}</td>
         <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 600;">${c.updated_count.toLocaleString()}</td>
       </tr>
     `).join("") || "";
@@ -111,10 +112,10 @@ const handler = async (req: Request): Promise<Response> => {
     // Build feed inventory status
     const feedRows = feedInventory?.map((f: any) => `
       <tr>
-        <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb;">${f.feed_types?.feed_name}</td>
+        <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(f.feed_types?.feed_name)}</td>
         <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">
           <span style="background-color: ${Number(f.quantity_in_stock) < 50 ? '#fef2f2' : '#f0fdf4'}; color: ${Number(f.quantity_in_stock) < 50 ? '#dc2626' : '#16a34a'}; padding: 4px 12px; border-radius: 20px; font-weight: 600;">
-            ${f.quantity_in_stock} ${f.unit}
+            ${f.quantity_in_stock} ${escapeHtml(f.unit)}
           </span>
         </td>
       </tr>

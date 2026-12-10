@@ -1,4 +1,5 @@
 # Requested upgrades
+- [x] Fix and verify only the 29 selected security findings; leave all other findings unchanged.
 - [x] Verify live Rewards migration and run rollback-only database integration tests.
 - [x] Deploy the four Rewards functions and verify required runtime configuration.
 - [x] Schedule the authenticated daily Rewards streak check at 07:00 UTC.
