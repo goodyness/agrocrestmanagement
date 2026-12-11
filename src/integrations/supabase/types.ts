@@ -2799,6 +2799,7 @@ export type Database = {
           availability_confirmed_at: string | null
           availability_confirmed_by: string | null
           availability_status: string
+          batch_name: string | null
           bird_count_confirmed_at: string | null
           bird_count_confirmed_by: string | null
           branch_id: string | null
@@ -2835,6 +2836,7 @@ export type Database = {
           availability_confirmed_at?: string | null
           availability_confirmed_by?: string | null
           availability_status?: string
+          batch_name?: string | null
           bird_count_confirmed_at?: string | null
           bird_count_confirmed_by?: string | null
           branch_id?: string | null
@@ -2870,6 +2872,7 @@ export type Database = {
           availability_confirmed_at?: string | null
           availability_confirmed_by?: string | null
           availability_status?: string
+          batch_name?: string | null
           bird_count_confirmed_at?: string | null
           bird_count_confirmed_by?: string | null
           branch_id?: string | null

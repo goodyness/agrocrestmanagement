@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { isValidBatchName, normalizeBatchName } from "@/lib/batchName";
 
 interface Props {
   open: boolean;
@@ -73,6 +74,7 @@ const STAGE_LABELS: Record<string, string> = {
 
 const RegisterBatchDialog = ({ open, onOpenChange, onSuccess, branchId, batch }: Props) => {
   const [loading, setLoading] = useState(false);
+  const [batchName, setBatchName] = useState(batch?.batch_name || "");
   const [species, setSpecies] = useState(batch?.species || "");
   const [speciesType, setSpeciesType] = useState(batch?.species_type || "");
   const [stage, setStage] = useState(batch?.stage || "");
@@ -134,6 +136,11 @@ const RegisterBatchDialog = ({ open, onOpenChange, onSuccess, branchId, batch }:
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isValidBatchName(batchName)) {
+      toast.error("Enter a batch name of up to 120 characters");
+      return;
+    }
+    const cleanBatchName = normalizeBatchName(batchName);
     setLoading(true);
 
     const { data: { user } } = await supabase.auth.getUser();
@@ -153,6 +160,7 @@ const RegisterBatchDialog = ({ open, onOpenChange, onSuccess, branchId, batch }:
 
     const batchData: any = {
       branch_id: branchId,
+      batch_name: cleanBatchName,
       species,
       species_type: speciesType || null,
       stage,
@@ -248,6 +256,7 @@ const RegisterBatchDialog = ({ open, onOpenChange, onSuccess, branchId, batch }:
   };
 
   const resetForm = () => {
+    setBatchName("");
     setSpecies("");
     setSpeciesType("");
     setStage("");
@@ -274,6 +283,19 @@ const RegisterBatchDialog = ({ open, onOpenChange, onSuccess, branchId, batch }:
           <DialogTitle>{batch ? "Edit Livestock Batch" : "Register New Livestock Batch"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="batch-name">Batch name *</Label>
+            <Input
+              id="batch-name"
+              value={batchName}
+              onChange={(e) => setBatchName(e.target.value)}
+              placeholder="e.g. January Layer Flock"
+              maxLength={120}
+              required
+            />
+            <p className="text-xs text-muted-foreground">Use a name that makes this intake easy to recognize.</p>
+          </div>
+
           {/* Stock availability */}
           <div className="border rounded-lg p-3 bg-muted/40 space-y-3">
             <div className="flex items-center justify-between gap-3">
@@ -514,7 +536,7 @@ const RegisterBatchDialog = ({ open, onOpenChange, onSuccess, branchId, batch }:
           </div>
 
 
-          <Button type="submit" className="w-full" disabled={loading || !species || !stage || quantity <= 0}>
+          <Button type="submit" className="w-full" disabled={loading || !isValidBatchName(batchName) || !species || !stage || quantity <= 0}>
             {loading ? (batch ? "Updating..." : "Registering...") : (batch ? "Update Batch" : "Register Batch")}
           </Button>
         </form>

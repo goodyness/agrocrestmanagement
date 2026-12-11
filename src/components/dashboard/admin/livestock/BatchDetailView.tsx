@@ -38,6 +38,7 @@ import BatchDocumentsTab from "./BatchDocumentsTab";
 import BatchWaterTab from "./BatchWaterTab";
 import BatchWhatIfTab from "./BatchWhatIfTab";
 import BatchTraceTab from "./BatchTraceTab";
+import { getBatchDisplayName } from "@/lib/batchName";
 
 interface Props {
   batch: any;
@@ -508,11 +509,11 @@ const BatchDetailView = ({ batch, onBack }: Props) => {
           <ArrowLeft className="h-4 w-4 mr-1" /> Back
         </Button>
         <div className="flex-1">
-          <h2 className="text-xl font-bold capitalize">
-            {batchData.species_type || batchData.species} Batch
+          <h2 className="text-xl font-bold">
+            {getBatchDisplayName(batchData)}
           </h2>
           <p className="text-sm text-muted-foreground">
-            {batchData.current_quantity} animals • {batchData.age_weeks} weeks old • Stage: {batchData.stage?.replace(/_/g, " ")}
+            <span className="capitalize">{batchData.species_type || batchData.species}</span> • {batchData.current_quantity} animals • {batchData.age_weeks} weeks old • Stage: {batchData.stage?.replace(/_/g, " ")}
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">

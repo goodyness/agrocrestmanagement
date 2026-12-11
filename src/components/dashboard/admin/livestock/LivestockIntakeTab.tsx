@@ -10,6 +10,7 @@ import RegisterBatchDialog from "./RegisterBatchDialog";
 import BatchDetailView from "./BatchDetailView";
 import PaginationControls from "@/components/PaginationControls";
 import { usePagination } from "@/hooks/usePagination";
+import { getBatchDisplayName } from "@/lib/batchName";
 
 const SPECIES_ICONS: Record<string, string> = {
   // ... existing icons (unchanged)
@@ -163,8 +164,8 @@ const LivestockIntakeTab = () => {
                     <span className="text-2xl">{SPECIES_ICONS[batch.species] || "🐾"}</span>
                     <div>
                       <div className="flex items-center gap-2">
-                        <p className="font-semibold capitalize">
-                          {batch.species_type || batch.species}
+                        <p className="font-semibold">
+                          {getBatchDisplayName(batch)}
                         </p>
                         <Badge variant={batch.is_active ? "default" : "secondary"} className="text-xs">
                           {batch.is_active ? "Active" : "Inactive"}
@@ -176,7 +177,7 @@ const LivestockIntakeTab = () => {
                         )}
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        {batch.current_quantity}/{batch.quantity} animals • Age: {batch.age_weeks} weeks • Acquired: {new Date(batch.date_acquired).toLocaleDateString()}
+                        <span className="capitalize">{batch.species_type || batch.species}</span> • {batch.current_quantity}/{batch.quantity} animals • Age: {batch.age_weeks} weeks • Acquired: {new Date(batch.date_acquired).toLocaleDateString()}
                       </p>
                     </div>
                   </div>
