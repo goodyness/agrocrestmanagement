@@ -8,9 +8,10 @@ import EggProductionCalculatorCard, { type EggProductionRow } from "../admin/liv
 
 interface ManagerBatch {
   id: string;
-  name?: string | null;
   species: string;
   species_type?: string | null;
+  stage?: string | null;
+  date_acquired?: string | null;
   current_quantity: number;
   is_active: boolean;
 }
@@ -22,6 +23,7 @@ interface ManagerEggCalculatorPageProps {
 export default function ManagerEggCalculatorPage({ cutoff }: ManagerEggCalculatorPageProps) {
   const [batches, setBatches] = useState<ManagerBatch[]>([]);
   const [batchesLoading, setBatchesLoading] = useState(true);
+  const [batchesError, setBatchesError] = useState<string | null>(null);
   const [selectedBatchId, setSelectedBatchId] = useState("");
   const [rows, setRows] = useState<EggProductionRow[]>([]);
   const [rowsLoading, setRowsLoading] = useState(false);
@@ -29,19 +31,33 @@ export default function ManagerEggCalculatorPage({ cutoff }: ManagerEggCalculato
   useEffect(() => {
     let cancelled = false;
     setBatchesLoading(true);
-    supabase
-      .from("livestock_batches")
-      .select("id, name, species, species_type, current_quantity, is_active")
-      .order("date_acquired", { ascending: false })
-      .then(({ data }) => {
-        if (cancelled) return;
-        const list = ((data as unknown) as ManagerBatch[]) || [];
-        setBatches(list);
-        if (list.length === 1) {
-          setSelectedBatchId(list[0].id);
-        }
+    setBatchesError(null);
+    Promise.all([
+      supabase
+        .from("livestock_batches")
+        .select("id, species, species_type, stage, date_acquired, current_quantity, is_active")
+        .order("date_acquired", { ascending: false }),
+      supabase.from("farm_manager_hidden_batches").select("batch_id"),
+    ]).then(([{ data, error }, hiddenRes]) => {
+      if (cancelled) return;
+      if (error) {
+        setBatchesError(error.message);
+        setBatches([]);
         setBatchesLoading(false);
-      });
+        return;
+      }
+      const hiddenIds = new Set(
+        ((hiddenRes.data as Array<{ batch_id: string }> | null) || []).map((r) => r.batch_id)
+      );
+      const list = (((data as unknown) as ManagerBatch[]) || []).filter(
+        (b) => !hiddenIds.has(b.id)
+      );
+      setBatches(list);
+      if (list.length === 1) {
+        setSelectedBatchId(list[0].id);
+      }
+      setBatchesLoading(false);
+    });
     return () => {
       cancelled = true;
     };
@@ -76,8 +92,9 @@ export default function ManagerEggCalculatorPage({ cutoff }: ManagerEggCalculato
   const selectedBatch = batches.find((b) => b.id === selectedBatchId) || null;
 
   const formatLabel = (b: ManagerBatch) => {
-    const base = b.name?.trim() || b.species_type || b.species;
-    return `${base} · ${b.current_quantity} birds${b.is_active ? "" : " (Inactive)"}`;
+    const base = b.species_type || b.species;
+    const stage = b.stage ? ` (${b.stage})` : "";
+    return `${base}${stage} · ${b.current_quantity} birds${b.is_active ? "" : " (Inactive)"}`;
   };
 
   if (batchesLoading) {
@@ -86,6 +103,17 @@ export default function ManagerEggCalculatorPage({ cutoff }: ManagerEggCalculato
         <CardContent className="py-10 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           Loading visible batches...
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (batchesError) {
+    return (
+      <Card>
+        <CardContent className="py-12 text-center text-destructive">
+          <p className="font-medium">Unable to load batches</p>
+          <p className="text-sm text-muted-foreground mt-1">{batchesError}</p>
         </CardContent>
       </Card>
     );
@@ -152,7 +180,7 @@ export default function ManagerEggCalculatorPage({ cutoff }: ManagerEggCalculato
       ) : (
         <EggProductionCalculatorCard
           rows={rows}
-          title={`Egg Production Calculator — ${selectedBatch.name?.trim() || selectedBatch.species_type || selectedBatch.species}`}
+          title={`Egg Production Calculator — ${selectedBatch.species_type || selectedBatch.species}`}
         />
       )}
     </div>
