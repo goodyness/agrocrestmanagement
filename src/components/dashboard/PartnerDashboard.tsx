@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/sidebar";
 import {
   LogOut, Handshake, LayoutDashboard, Sprout, Eye, TrendingUp,
-  Wallet, Users as UsersIcon, Skull, Package, QrCode,
+  Wallet, Users as UsersIcon, Skull, Package, QrCode, Egg,
 } from "lucide-react";
 import { toast } from "sonner";
 import BatchDetailView from "./admin/livestock/BatchDetailView";
@@ -20,12 +20,13 @@ import BatchAcceptanceDialog from "./partner/BatchAcceptanceDialog";
 import WalletCard from "./partner/WalletCard";
 import PartnerAnalyticsCharts from "./partner/PartnerAnalyticsCharts";
 import LoyaltyScannerPanel from "./loyalty/LoyaltyScannerPanel";
+import PartnerEggCalculatorTab from "./partner/PartnerEggCalculatorTab";
 
 const SPECIES_ICONS: Record<string, string> = {
   chicken: "🐔", pig: "🐷", goat: "🐐", cattle: "🐄", other: "🐾",
 };
 
-type SectionKey = "overview" | "batches" | "rewards";
+type SectionKey = "overview" | "batches" | "egg-calculator" | "rewards";
 
 interface SidebarProps {
   active: SectionKey;
@@ -39,6 +40,7 @@ const PartnerSidebar = ({ active, onChange, showRewards }: SidebarProps) => {
   const items: { key: SectionKey; title: string; icon: any }[] = [
     { key: "overview", title: "Overview", icon: LayoutDashboard },
     { key: "batches", title: "My Batches", icon: Sprout },
+    { key: "egg-calculator", title: "Egg Calculator", icon: Egg },
     ...(showRewards ? [{ key: "rewards" as SectionKey, title: "Rewards QR", icon: QrCode }] : []),
   ];
   return (
@@ -364,6 +366,10 @@ const PartnerDashboard = ({ user }: Props) => {
                   </CardContent>
                 </Card>
               </div>
+            ) : section === "egg-calculator" ? (
+              <PartnerEggCalculatorTab
+                batches={links.map((l: any) => l.livestock_batches).filter(Boolean)}
+              />
             ) : section === "rewards" && hasLoyaltyAccess ? (
               <div className="space-y-4 max-w-5xl mx-auto">
                 <div>
