@@ -14,6 +14,7 @@ import ManagerNotes from './manager/ManagerNotes';
 import MonthlyReportForm from './manager/MonthlyReportForm';
 import ManagerReportsPage, { type ManagerReportRow } from './manager/ManagerReportsPage';
 import LoyaltyScannerPanel from './loyalty/LoyaltyScannerPanel';
+import ManagerEggCalculatorPage from './manager/ManagerEggCalculatorPage';
 import {
   ManagerExpensesPage,
   ManagerMortalityPage,
@@ -176,6 +177,8 @@ export default function FarmManagerDashboard({ user }: { user: User | null }) {
 
             {validSection === 'rewards' && showRewards ? (
               <LoyaltyScannerPanel allowSearch={false} onActionComplete={() => records.refetch()} />
+            ) : validSection === 'egg-calculator' ? (
+              <ManagerEggCalculatorPage cutoff={access.data.onboarded_at} />
             ) : validSection === 'notes' && user ? (
               <ManagerNotes userId={user.id} />
             ) : validSection === 'reports' && user ? (
