@@ -13,6 +13,9 @@
 - [x] Add mandatory end-of-month manager reports (text, photos, voice note) with blocking popup, styled SMTP reminder email, 5-day auto-pause + admin alert + resume, admin viewer/player, and admin email template tester.
 - [x] Fix malformed order email headers; verify published shop images load.
 - [x] Add admin Farm Managers creation/invitations and time-scoped read-only manager dashboard with own notes.
+- [ ] Add per-manager batch-detail grants, historical batch reads and scoped operational record creation enforced by Lovable Cloud RLS.
+- [ ] Add My Batch manager navigation and reuse the shared batch-detail screen; add admin grant controls per batch.
+- [ ] Verify admin/manager visibility, historical prefill, record creation, and denied access without a grant.
 - [x] Verify metrics, MIME formatting regression, deployed access policies and published shop images.
 - [ ] Verify real manager creation/sign-in/notes and inbox delivery (admin session approval declined; needs signed-in admin).
 - [x] Add admin Market products, variants, stock, order status and delivery settings.
