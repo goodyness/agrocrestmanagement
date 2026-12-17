@@ -12,7 +12,7 @@ import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine,
 } from "recharts";
 import { toast } from "sonner";
-import { Egg, Plus, Layers, Sparkles, Loader2, TrendingDown, TrendingUp, AlertTriangle, Trash2, Coins, History } from "lucide-react";
+import { Egg, Plus, Layers, Sparkles, Loader2, TrendingDown, TrendingUp, AlertTriangle, Trash2, Coins, History, ChevronDown, ChevronUp } from "lucide-react";
 import EggProfitForecast from "./EggProfitForecast";
 import FixMissingPricesDialog from "./FixMissingPricesDialog";
 import EggProductionCalculatorCard from "./EggProductionCalculatorCard";
@@ -67,6 +67,11 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
   const [showFixMissing, setShowFixMissing] = useState(false);
   const [focusMissingRowId, setFocusMissingRowId] = useState<string | null>(null);
   const [spend, setSpend] = useState({ expenses: 0, purchase: 0 });
+  const [openCalc, setOpenCalc] = useState(false);
+  const [openCharts, setOpenCharts] = useState(true);
+  const [openAi, setOpenAi] = useState(false);
+  const [openValuation, setOpenValuation] = useState(true);
+  const [openPriceHistory, setOpenPriceHistory] = useState(false);
 
   const birds = Number(batchData?.current_quantity || 0);
 
@@ -460,188 +465,252 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <Card><CardContent className="p-3 text-center">
-          <p className="text-lg font-bold">{birds}</p><p className="text-xs text-muted-foreground">Birds in batch</p>
-        </CardContent></Card>
-        <Card><CardContent className="p-3 text-center">
-          <p className="text-lg font-bold">{stats.totalEggs.toLocaleString()}</p><p className="text-xs text-muted-foreground">Total eggs</p>
-        </CardContent></Card>
-        <Card><CardContent className="p-3 text-center">
-          <p className="text-lg font-bold">{Math.round(stats.avgDaily)}</p><p className="text-xs text-muted-foreground">Avg eggs/day</p>
-        </CardContent></Card>
-        <Card><CardContent className="p-3 text-center">
-          <p className="text-lg font-bold text-primary">{stats.currentRate.toFixed(1)}%</p><p className="text-xs text-muted-foreground">Current lay rate</p>
-        </CardContent></Card>
-        <Card><CardContent className="p-3 text-center">
-          <p className={`text-lg font-bold flex items-center justify-center gap-1 ${stats.change < 0 ? "text-destructive" : "text-success"}`}>
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+          <p className="text-lg font-bold">{birds}</p>
+          <p className="text-[11px] text-muted-foreground">Birds in batch</p>
+        </div>
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+          <p className="text-lg font-bold">{stats.totalEggs.toLocaleString()}</p>
+          <p className="text-[11px] text-muted-foreground">Total eggs</p>
+        </div>
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+          <p className="text-lg font-bold">{Math.round(stats.avgDaily)}</p>
+          <p className="text-[11px] text-muted-foreground">Avg eggs/day</p>
+        </div>
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+          <p className="text-lg font-bold text-primary">{stats.currentRate.toFixed(1)}%</p>
+          <p className="text-[11px] text-muted-foreground">Current lay rate</p>
+        </div>
+        <div className="col-span-2 md:col-span-1 rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+          <p className={`text-lg font-bold flex items-center justify-center gap-1 ${stats.change < 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"}`}>
             {stats.change < 0 ? <TrendingDown className="h-4 w-4" /> : <TrendingUp className="h-4 w-4" />}
             {stats.prev7Avg > 0 ? `${stats.change.toFixed(1)}%` : "—"}
           </p>
-          <p className="text-xs text-muted-foreground">7-day trend</p>
-        </CardContent></Card>
+          <p className="text-[11px] text-muted-foreground">7-day trend</p>
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => setShowAdd(true)}><Plus className="h-4 w-4 mr-1" /> Record production</Button>
-        <Button size="sm" variant="outline" onClick={() => setShowBulk(true)}><Layers className="h-4 w-4 mr-1" /> Bulk entry</Button>
-        <Button size="sm" variant="outline" onClick={() => { setPriceForm({ price: currentPrice ? String(currentPrice) : "", note: "" }); setShowPrice(true); }}>
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+        <Button size="sm" className="rounded-xl h-9" onClick={() => setShowAdd(true)}>
+          <Plus className="h-4 w-4 mr-1" /> Record production
+        </Button>
+        <Button size="sm" variant="outline" className="rounded-xl h-9" onClick={() => setShowBulk(true)}>
+          <Layers className="h-4 w-4 mr-1" /> Bulk entry
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          className="rounded-xl h-9"
+          onClick={() => { setPriceForm({ price: currentPrice ? String(currentPrice) : "", note: "" }); setShowPrice(true); }}
+        >
           <Coins className="h-4 w-4 mr-1" /> {currentPrice ? "Update crate price" : "Set crate price"}
         </Button>
 
         {batchData?.bird_count_confirmed_at && (
-          <Button size="sm" variant="ghost" onClick={() => { setCountInput(String(birds)); setAskCount(true); }}>
+          <Button size="sm" variant="ghost" className="rounded-xl h-9" onClick={() => { setCountInput(String(birds)); setAskCount(true); }}>
             Adjust bird count
           </Button>
         )}
       </div>
 
-      {/* Period Production Calculator */}
-      <EggProductionCalculatorCard rows={rows} />
+      {/* Collapsible Period Production Calculator */}
+      <div className="rounded-[22px] border border-border bg-card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setOpenCalc((v) => !v)}
+          className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-muted/40 transition"
+        >
+          <div>
+            <p className="text-sm font-semibold">Egg Production Calculator (30 pcs = 1 crate)</p>
+            <p className="text-[11px] text-muted-foreground">Calculate crates, pieces &amp; cracked eggs for last X days or since date</p>
+          </div>
+          {openCalc ? <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />}
+        </button>
+        {openCalc && (
+          <div className="p-3 sm:p-4 border-t border-border/60">
+            <EggProductionCalculatorCard rows={rows} />
+          </div>
+        )}
+      </div>
 
-      {/* charts */}
+      {/* Collapsible Charts */}
       {chartData.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">Daily eggs & lay rate</CardTitle></CardHeader>
-            <CardContent className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis dataKey="label" fontSize={11} />
-                  <YAxis yAxisId="left" fontSize={11} />
-                  <YAxis yAxisId="right" orientation="right" fontSize={11} unit="%" />
-                  <Tooltip />
-                  <Legend />
-                  <ReferenceLine yAxisId="right" y={80} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" label={{ value: "80% target", fontSize: 10 }} />
-                  <Line yAxisId="left" type="monotone" dataKey="total_eggs" name="Eggs" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
-                  <Line yAxisId="right" type="monotone" dataKey="lay_rate" name="Lay rate %" stroke="hsl(var(--destructive))" strokeWidth={2} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">Weekly production</CardTitle></CardHeader>
-            <CardContent className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={weeklyData}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis dataKey="week" fontSize={11} />
-                  <YAxis fontSize={11} />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="eggs" name="Eggs in week" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="avg_per_day" name="Avg/day" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
+        <div className="rounded-[22px] border border-border bg-card overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setOpenCharts((v) => !v)}
+            className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-muted/40 transition"
+          >
+            <div>
+              <p className="text-sm font-semibold">Production Charts</p>
+              <p className="text-[11px] text-muted-foreground">Daily eggs, lay rate % &amp; weekly output</p>
+            </div>
+            {openCharts ? <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />}
+          </button>
+          {openCharts && (
+            <div className="p-3 sm:p-4 border-t border-border/60 grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <Card className="rounded-2xl">
+                <CardHeader className="pb-2 px-3 sm:px-6"><CardTitle className="text-sm">Daily eggs &amp; lay rate</CardTitle></CardHeader>
+                <CardContent className="h-64 px-2 sm:px-6">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <XAxis dataKey="label" fontSize={11} />
+                      <YAxis yAxisId="left" fontSize={11} />
+                      <YAxis yAxisId="right" orientation="right" fontSize={11} unit="%" />
+                      <Tooltip />
+                      <Legend />
+                      <ReferenceLine yAxisId="right" y={80} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" label={{ value: "80% target", fontSize: 10 }} />
+                      <Line yAxisId="left" type="monotone" dataKey="total_eggs" name="Eggs" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+                      <Line yAxisId="right" type="monotone" dataKey="lay_rate" name="Lay rate %" stroke="hsl(var(--destructive))" strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+              <Card className="rounded-2xl">
+                <CardHeader className="pb-2 px-3 sm:px-6"><CardTitle className="text-sm">Weekly production</CardTitle></CardHeader>
+                <CardContent className="h-64 px-2 sm:px-6">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={weeklyData}>
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <XAxis dataKey="week" fontSize={11} />
+                      <YAxis fontSize={11} />
+                      <Tooltip />
+                      <Legend />
+                      <Bar dataKey="eggs" name="Eggs in week" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="avg_per_day" name="Avg/day" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </div>
       )}
 
-      {/* AI advisor */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /> AI production advisor</CardTitle>
-          <CardDescription>Get an expert read on this flock's laying trend and what to do next.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Textarea
-            value={aiQuestion}
-            onChange={(e) => setAiQuestion(e.target.value)}
-            placeholder="Optional: ask a specific question (e.g. why did production drop last week?)"
-            className="h-16"
-          />
-          <Button size="sm" onClick={askAi} disabled={aiLoading || chartData.length === 0}>
-            {aiLoading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Sparkles className="h-4 w-4 mr-1" />}
-            {aiLoading ? "Analysing..." : "Get AI advice"}
-          </Button>
-          {chartData.length === 0 && <p className="text-xs text-muted-foreground">Record a few days of production first.</p>}
-          {ai && (
-            <div className="space-y-3 rounded-lg border p-3 bg-muted/30">
-              <div className="flex items-center gap-2">
-                <Badge variant={ai.status === "critical" ? "destructive" : ai.status === "watch" ? "secondary" : "default"}>
-                  {ai.status || "assessment"}
-                </Badge>
-                {ai.expected_lay_rate && <span className="text-xs text-muted-foreground">Expected: {ai.expected_lay_rate}</span>}
+      {/* Collapsible AI Advisor */}
+      <div className="rounded-[22px] border border-border bg-card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setOpenAi((v) => !v)}
+          className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-muted/40 transition"
+        >
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary shrink-0" />
+            <div>
+              <p className="text-sm font-semibold">AI Production Advisor</p>
+              <p className="text-[11px] text-muted-foreground">Expert read on laying trend &amp; next steps</p>
+            </div>
+          </div>
+          {openAi ? <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />}
+        </button>
+        {openAi && (
+          <div className="p-4 border-t border-border/60 space-y-3">
+            <Textarea
+              value={aiQuestion}
+              onChange={(e) => setAiQuestion(e.target.value)}
+              placeholder="Optional: ask a specific question (e.g. why did production drop last week?)"
+              className="h-16 rounded-xl"
+            />
+            <Button size="sm" className="rounded-xl" onClick={askAi} disabled={aiLoading || chartData.length === 0}>
+              {aiLoading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Sparkles className="h-4 w-4 mr-1" />}
+              {aiLoading ? "Analysing..." : "Get AI advice"}
+            </Button>
+            {chartData.length === 0 && <p className="text-xs text-muted-foreground">Record a few days of production first.</p>}
+            {ai && (
+              <div className="space-y-3 rounded-xl border p-3 bg-muted/30">
+                <div className="flex items-center gap-2">
+                  <Badge variant={ai.status === "critical" ? "destructive" : ai.status === "watch" ? "secondary" : "default"}>
+                    {ai.status || "assessment"}
+                  </Badge>
+                  {ai.expected_lay_rate && <span className="text-xs text-muted-foreground">Expected: {ai.expected_lay_rate}</span>}
+                </div>
+                {ai.summary && <p className="text-sm">{ai.summary}</p>}
+                {Array.isArray(ai.causes) && ai.causes.length > 0 && (
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground mb-1">Likely causes</p>
+                    <ul className="list-disc pl-5 text-sm space-y-0.5">{ai.causes.map((c: string, i: number) => <li key={i}>{c}</li>)}</ul>
+                  </div>
+                )}
+                {Array.isArray(ai.actions) && ai.actions.map((a: any, i: number) => (
+                  <div key={i} className="rounded-md border bg-background p-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-medium">{a.title}</p>
+                      <Badge variant={a.urgency === "critical" ? "destructive" : "outline"} className="text-[10px]">{a.urgency}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">{a.detail}</p>
+                  </div>
+                ))}
+                {ai.tip && <p className="text-xs text-muted-foreground italic">💡 {ai.tip}</p>}
               </div>
-              {ai.summary && <p className="text-sm">{ai.summary}</p>}
-              {Array.isArray(ai.causes) && ai.causes.length > 0 && (
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground mb-1">Likely causes</p>
-                  <ul className="list-disc pl-5 text-sm space-y-0.5">{ai.causes.map((c: string, i: number) => <li key={i}>{c}</li>)}</ul>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Collapsible Valuation & Cost Recovery */}
+      <div className="rounded-[22px] border border-border bg-card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setOpenValuation((v) => !v)}
+          className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-muted/40 transition"
+        >
+          <div className="flex items-center gap-2">
+            <Coins className="h-4 w-4 text-primary shrink-0" />
+            <div>
+              <p className="text-sm font-semibold">Egg Totals &amp; Cost Recovery</p>
+              <p className="text-[11px] text-muted-foreground">
+                {valuation.crates.toLocaleString()} crates • {money(valuation.totalValue)} value ({valuation.recovery.toFixed(1)}% recovered)
+              </p>
+            </div>
+          </div>
+          {openValuation ? <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />}
+        </button>
+        {openValuation && (
+          <div className="p-4 border-t border-border/60 space-y-4">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5">
+              <div className="rounded-xl bg-muted/40 p-2.5 text-center"><p className="text-base font-bold">{valuation.totalPieces.toLocaleString()}</p><p className="text-[11px] text-muted-foreground">Total eggs</p></div>
+              <div className="rounded-xl bg-muted/40 p-2.5 text-center"><p className="text-base font-bold">{valuation.crates.toLocaleString()}</p><p className="text-[11px] text-muted-foreground">Crates ({valuation.looseEggs} loose)</p></div>
+              <div className="rounded-xl bg-muted/40 p-2.5 text-center"><p className="text-base font-bold text-emerald-600 dark:text-emerald-400">{valuation.good.toLocaleString()}</p><p className="text-[11px] text-muted-foreground">Good eggs</p></div>
+              <div className="rounded-xl bg-muted/40 p-2.5 text-center"><p className="text-base font-bold text-destructive">{valuation.cracked.toLocaleString()}</p><p className="text-[11px] text-muted-foreground">Cracked</p></div>
+              <div className="col-span-2 md:col-span-1 rounded-xl bg-muted/40 p-2.5 text-center"><p className="text-base font-bold text-primary">{money(valuation.totalValue)}</p><p className="text-[11px] text-muted-foreground">Value of eggs</p></div>
+            </div>
+
+            <div className="space-y-2.5 pt-1 border-t border-border/60">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                <div className="rounded-xl bg-muted/40 p-2.5 text-center"><p className="text-base font-bold">{currentPrice ? money(currentPrice) : "—"}</p><p className="text-[11px] text-muted-foreground">Current price / crate</p></div>
+                <div className="rounded-xl bg-muted/40 p-2.5 text-center"><p className="text-base font-bold">{money(valuation.totalCost)}</p><p className="text-[11px] text-muted-foreground">Total cost</p></div>
+                <div className="rounded-xl bg-muted/40 p-2.5 text-center"><p className="text-base font-bold text-primary">{money(valuation.totalValue)}</p><p className="text-[11px] text-muted-foreground">Egg value</p></div>
+                <div className="rounded-xl bg-muted/40 p-2.5 text-center">
+                  <p className={`text-base font-bold ${valuation.balance >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+                    {valuation.balance >= 0 ? `+${money(valuation.balance)}` : `-${money(Math.abs(valuation.balance))}`}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">{valuation.balance >= 0 ? "In profit" : "Still recovering"}</p>
+                </div>
+              </div>
+              <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                <div className={`h-full ${valuation.balance >= 0 ? "bg-emerald-500" : "bg-primary"}`} style={{ width: `${valuation.recovery}%` }} />
+              </div>
+              <p className="text-xs text-muted-foreground">{valuation.recovery.toFixed(1)}% of batch cost recovered from eggs.</p>
+              {valuation.unvalued > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2">
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                    {valuation.unvalued} recorded day(s) have no price yet — set a price on each missing record.
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs rounded-full"
+                    onClick={() => { setFocusMissingRowId(null); setShowFixMissing(true); }}
+                  >
+                    <Coins className="h-3.5 w-3.5 mr-1" /> Fix missing prices
+                  </Button>
                 </div>
               )}
-              {Array.isArray(ai.actions) && ai.actions.map((a: any, i: number) => (
-                <div key={i} className="rounded-md border bg-background p-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium">{a.title}</p>
-                    <Badge variant={a.urgency === "critical" ? "destructive" : "outline"} className="text-[10px]">{a.urgency}</Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">{a.detail}</p>
-                </div>
-              ))}
-              {ai.tip && <p className="text-xs text-muted-foreground italic">💡 {ai.tip}</p>}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* total eggs produced so far */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2"><Egg className="h-4 w-4" /> All eggs produced so far</CardTitle>
-          <CardDescription>Everything recorded for this batch since day one.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <div className="text-center"><p className="text-lg font-bold">{valuation.totalPieces.toLocaleString()}</p><p className="text-xs text-muted-foreground">Total eggs</p></div>
-          <div className="text-center"><p className="text-lg font-bold">{valuation.crates.toLocaleString()}</p><p className="text-xs text-muted-foreground">Crates ({valuation.looseEggs} loose)</p></div>
-          <div className="text-center"><p className="text-lg font-bold text-success">{valuation.good.toLocaleString()}</p><p className="text-xs text-muted-foreground">Good eggs</p></div>
-          <div className="text-center"><p className="text-lg font-bold text-destructive">{valuation.cracked.toLocaleString()}</p><p className="text-xs text-muted-foreground">Cracked</p></div>
-          <div className="text-center"><p className="text-lg font-bold text-primary">{money(valuation.totalValue)}</p><p className="text-xs text-muted-foreground">Value of eggs</p></div>
-        </CardContent>
-      </Card>
-
-      {/* cost recovery */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2"><Coins className="h-4 w-4" /> Cost recovery on eggs</CardTitle>
-          <CardDescription>
-            Egg value at the prices set here versus what this batch has cost. This is separate from the Sales tab records.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div className="text-center"><p className="text-lg font-bold">{currentPrice ? money(currentPrice) : "—"}</p><p className="text-xs text-muted-foreground">Current price / crate</p></div>
-            <div className="text-center"><p className="text-lg font-bold">{money(valuation.totalCost)}</p><p className="text-xs text-muted-foreground">Total cost (purchase + expenses)</p></div>
-            <div className="text-center"><p className="text-lg font-bold text-primary">{money(valuation.totalValue)}</p><p className="text-xs text-muted-foreground">Egg value recorded</p></div>
-            <div className="text-center">
-              <p className={`text-lg font-bold ${valuation.balance >= 0 ? "text-success" : "text-destructive"}`}>
-                {valuation.balance >= 0 ? `+${money(valuation.balance)}` : `-${money(Math.abs(valuation.balance))}`}
-              </p>
-              <p className="text-xs text-muted-foreground">{valuation.balance >= 0 ? "In profit" : "Still recovering"}</p>
             </div>
           </div>
-          <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-            <div className={`h-full ${valuation.balance >= 0 ? "bg-success" : "bg-primary"}`} style={{ width: `${valuation.recovery}%` }} />
-          </div>
-          <p className="text-xs text-muted-foreground">{valuation.recovery.toFixed(1)}% of batch cost recovered from eggs.</p>
-          {valuation.unvalued > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2">
-              <p className="text-xs text-amber-700 dark:text-amber-400">
-                {valuation.unvalued} recorded day(s) have no price yet — set a price on each missing record so they are valued.
-              </p>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 text-xs"
-                onClick={() => { setFocusMissingRowId(null); setShowFixMissing(true); }}
-              >
-                <Coins className="h-3.5 w-3.5 mr-1" /> Fix missing prices
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        )}
+      </div>
 
       <EggProfitForecast
         batchId={batch.id}
@@ -653,70 +722,82 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
         weeksToRaise={(batchData as any)?.weeks_to_raise ?? null}
       />
 
-      {/* price history */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2"><History className="h-4 w-4" /> Crate price history</CardTitle>
-          <CardDescription>Changing the price only affects days recorded after the change.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {prices.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No price set yet for this batch.</p>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="h-56">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={priceHistory}>
-                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                      <XAxis dataKey="label" fontSize={11} />
-                      <YAxis fontSize={11} />
-                      <Tooltip />
-                      <Line type="stepAfter" dataKey="price" name="Price / crate" stroke="hsl(var(--primary))" strokeWidth={2} />
-                    </LineChart>
-                  </ResponsiveContainer>
+      {/* Collapsible Crate Price History */}
+      <div className="rounded-[22px] border border-border bg-card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setOpenPriceHistory((v) => !v)}
+          className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-muted/40 transition"
+        >
+          <div className="flex items-center gap-2">
+            <History className="h-4 w-4 text-primary shrink-0" />
+            <div>
+              <p className="text-sm font-semibold">Crate Price History</p>
+              <p className="text-[11px] text-muted-foreground">{prices.length} price update(s) recorded</p>
+            </div>
+          </div>
+          {openPriceHistory ? <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />}
+        </button>
+        {openPriceHistory && (
+          <div className="p-4 border-t border-border/60 space-y-4">
+            {prices.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No price set yet for this batch.</p>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="h-56">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={priceHistory}>
+                        <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                        <XAxis dataKey="label" fontSize={11} />
+                        <YAxis fontSize={11} />
+                        <Tooltip />
+                        <Line type="stepAfter" dataKey="price" name="Price / crate" stroke="hsl(var(--primary))" strokeWidth={2} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="h-56">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={valueChart}>
+                        <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                        <XAxis dataKey="label" fontSize={11} />
+                        <YAxis fontSize={11} />
+                        <Tooltip />
+                        <Bar dataKey="value" name="Egg value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
-                <div className="h-56">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={valueChart}>
-                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                      <XAxis dataKey="label" fontSize={11} />
-                      <YAxis fontSize={11} />
-                      <Tooltip />
-                      <Bar dataKey="value" name="Egg value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Effective from</TableHead>
-                      <TableHead>Price / crate</TableHead>
-                      <TableHead>Note</TableHead>
-                      <TableHead>Set on</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {prices.map((p, i) => (
-                      <TableRow key={p.id}>
-                        <TableCell>
-                          {new Date(p.effective_from || p.created_at).toLocaleDateString("en-GB")}
-                          {i === 0 && <Badge className="ml-2 text-[10px]">current</Badge>}
-                        </TableCell>
-                        <TableCell className="font-medium">{money(p.price_per_crate)}</TableCell>
-                        <TableCell className="text-muted-foreground">{p.note || "—"}</TableCell>
-                        <TableCell className="text-muted-foreground">{new Date(p.created_at).toLocaleString("en-GB")}</TableCell>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Effective from</TableHead>
+                        <TableHead>Price / crate</TableHead>
+                        <TableHead>Note</TableHead>
+                        <TableHead>Set on</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+                    </TableHeader>
+                    <TableBody>
+                      {prices.map((p, i) => (
+                        <TableRow key={p.id}>
+                          <TableCell>
+                            {new Date(p.effective_from || p.created_at).toLocaleDateString("en-GB")}
+                            {i === 0 && <Badge className="ml-2 text-[10px]">current</Badge>}
+                          </TableCell>
+                          <TableCell className="font-medium">{money(p.price_per_crate)}</TableCell>
+                          <TableCell className="text-muted-foreground">{p.note || "—"}</TableCell>
+                          <TableCell className="text-muted-foreground">{new Date(p.created_at).toLocaleString("en-GB")}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* set price dialog */}
       <Dialog open={showPrice} onOpenChange={setShowPrice}>

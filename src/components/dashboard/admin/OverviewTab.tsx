@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Sprout, TrendingUp, AlertCircle, DollarSign, Package } from "lucide-react";
+import { Sprout, TrendingUp, AlertCircle, DollarSign, Package, ChevronDown, ChevronUp } from "lucide-react";
 import FeedAnalyticsWidget from "./FeedAnalyticsWidget";
 import AnomalyAlertsWidget from "./AnomalyAlertsWidget";
 import BatchMilestoneAlerts from "./BatchMilestoneAlerts";
@@ -21,6 +20,8 @@ import { Separator } from "@/components/ui/separator";
 const OverviewTab = () => {
   const { currentBranchId } = useBranch();
   const [branchLocation, setBranchLocation] = useState<string | null>(null);
+  const [showAdvancedAnalytics, setShowAdvancedAnalytics] = useState(true);
+  const [showToolsSection, setShowToolsSection] = useState(true);
   const [stats, setStats] = useState({
     totalLivestock: 0,
     todayProduction: 0,
@@ -111,183 +112,163 @@ const OverviewTab = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* All Branches Summary - shown when no specific branch is selected */}
       {!currentBranchId && (
         <>
           <AllBranchesSummary />
-          <Separator className="my-8" />
+          <Separator className="my-6" />
         </>
       )}
 
       <div>
-        <h2 className="text-2xl font-bold text-foreground mb-2">
-          {currentBranchId ? "Branch Overview" : "Global Dashboard Overview"}
+        <h2 className="text-2xl font-semibold tracking-tight text-primary">
+          {currentBranchId ? "Branch Overview" : "Farm Overview"}
         </h2>
-        <p className="text-muted-foreground">
-          {currentBranchId ? "Metrics for selected branch" : "Key metrics and performance indicators"}
+        <p className="text-xs sm:text-sm text-muted-foreground">
+          {currentBranchId ? "Live metrics for the selected branch." : "Key farm metrics and performance indicators."}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <Card>
-          <CardHeader className="p-3.5 pb-1.5 sm:p-6 sm:pb-3">
-            <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1.5">
-              <Sprout className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary shrink-0" />
-              <span className="truncate">Total Livestock</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
-            <div className="text-xl sm:text-2xl font-bold text-foreground truncate">{stats.totalLivestock.toLocaleString()}</div>
-            <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">Current count</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="p-3.5 pb-1.5 sm:p-6 sm:pb-3">
-            <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1.5">
-              <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-success shrink-0" />
-              <span className="truncate">Today's Eggs</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
-            <div className="text-xl sm:text-2xl font-bold text-foreground truncate">{stats.todayProduction.toLocaleString()}</div>
-            <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">crates produced</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="p-3.5 pb-1.5 sm:p-6 sm:pb-3">
-            <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1.5">
-              <AlertCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-destructive shrink-0" />
-              <span className="truncate">Today's Mortality</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
-            <div className="text-xl sm:text-2xl font-bold text-foreground truncate">{stats.todayMortality.toLocaleString()}</div>
-            <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">birds lost</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="p-3.5 pb-1.5 sm:p-6 sm:pb-3">
-            <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1.5">
-              <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-accent shrink-0" />
-              <span className="truncate">Today's Sales</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
-            <div className="text-lg sm:text-2xl font-bold text-foreground truncate">₦{stats.todaySales.toLocaleString()}</div>
-            <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">total revenue</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
-        <Card>
-          <CardHeader className="p-3.5 pb-2 sm:p-6 sm:pb-3">
-            <CardTitle className="text-xs sm:text-base flex items-center gap-1.5">
-              <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-success shrink-0" />
-              <span className="truncate">Today's Profit</span>
-            </CardTitle>
-            <CardDescription className="text-[11px] sm:text-sm">Sales - Expenses</CardDescription>
-          </CardHeader>
-          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
-            <div className={`text-lg sm:text-3xl font-bold truncate ${stats.profit >= 0 ? 'text-success' : 'text-destructive'}`}>
-              ₦{stats.profit.toLocaleString()}
+      {/* 2x2 Mobile / 4-Col Desktop KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Total Livestock</span>
+            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+              <Sprout className="h-4 w-4" />
             </div>
-            <div className="mt-1.5 text-[11px] sm:text-sm text-muted-foreground space-y-0.5">
-              <p className="truncate">Sales: ₦{stats.todaySales.toLocaleString()}</p>
-              <p className="truncate">Exp: ₦{stats.todayExpenses.toLocaleString()}</p>
+          </div>
+          <p className="text-lg sm:text-2xl font-bold tracking-tight">{stats.totalLivestock.toLocaleString()}</p>
+          <p className="text-[11px] text-muted-foreground">Current census count</p>
+        </div>
+
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Today&apos;s Eggs</span>
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <TrendingUp className="h-4 w-4" />
             </div>
-          </CardContent>
-        </Card>
+          </div>
+          <p className="text-lg sm:text-2xl font-bold tracking-tight">{stats.todayProduction.toLocaleString()}</p>
+          <p className="text-[11px] text-muted-foreground">Crates collected today</p>
+        </div>
 
-        <Card>
-          <CardHeader className="p-3.5 pb-2 sm:p-6 sm:pb-3">
-            <CardTitle className="text-xs sm:text-base flex items-center gap-1.5">
-              <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-primary shrink-0" />
-              <span className="truncate">Week's Sales</span>
-            </CardTitle>
-            <CardDescription className="text-[11px] sm:text-sm">Last 7 days</CardDescription>
-          </CardHeader>
-          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
-            <div className="text-lg sm:text-3xl font-bold text-foreground truncate">
-              ₦{stats.weekSales.toLocaleString()}
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Today&apos;s Mortality</span>
+            <div className="w-8 h-8 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center">
+              <AlertCircle className="h-4 w-4" />
             </div>
-          </CardContent>
-        </Card>
+          </div>
+          <p className="text-lg sm:text-2xl font-bold tracking-tight text-destructive">{stats.todayMortality}</p>
+          <p className="text-[11px] text-muted-foreground">Birds / animals lost</p>
+        </div>
 
-        <Card className="col-span-2 md:col-span-1">
-          <CardHeader className="p-3.5 pb-2 sm:p-6 sm:pb-3">
-            <CardTitle className="text-xs sm:text-base flex items-center gap-1.5">
-              <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-accent shrink-0" />
-              <span className="truncate">This Week's Profit</span>
-            </CardTitle>
-            <CardDescription className="text-[11px] sm:text-sm">Last 7 days</CardDescription>
-          </CardHeader>
-          <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0">
-            <div className={`text-xl sm:text-3xl font-bold truncate ${stats.weekProfit >= 0 ? 'text-success' : 'text-destructive'}`}>
-              ₦{stats.weekProfit.toLocaleString()}
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Today&apos;s Sales</span>
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <Package className="h-4 w-4" />
             </div>
-            <div className="mt-1.5 text-[11px] sm:text-sm text-muted-foreground flex flex-wrap gap-x-4">
-              <span>Sales: ₦{stats.weekSales.toLocaleString()}</span>
-              <span>Expenses: ₦{stats.weekExpenses.toLocaleString()}</span>
+          </div>
+          <p className="text-lg sm:text-2xl font-bold tracking-tight">₦{stats.todaySales.toLocaleString()}</p>
+          <p className="text-[11px] text-muted-foreground">Revenue today</p>
+        </div>
+      </div>
+
+      {/* Profit & Weekly Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Today&apos;s Profit</span>
+            <DollarSign className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          </div>
+          <p className={`text-xl sm:text-2xl font-bold ${stats.profit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+            ₦{stats.profit.toLocaleString()}
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            Sales ₦{stats.todaySales.toLocaleString()} • Expenses ₦{stats.todayExpenses.toLocaleString()}
+          </p>
+        </div>
+
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">This Week&apos;s Sales</span>
+            <DollarSign className="h-4 w-4 text-primary" />
+          </div>
+          <p className="text-xl sm:text-2xl font-bold">₦{stats.weekSales.toLocaleString()}</p>
+          <p className="text-[11px] text-muted-foreground">Last 7 days revenue</p>
+        </div>
+
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">This Week&apos;s Profit</span>
+            <DollarSign className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+          </div>
+          <p className={`text-xl sm:text-2xl font-bold ${stats.weekProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+            ₦{stats.weekProfit.toLocaleString()}
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            Sales ₦{stats.weekSales.toLocaleString()} • Expenses ₦{stats.weekExpenses.toLocaleString()}
+          </p>
+        </div>
+      </div>
+
+      {/* Alerts & Key Widgets */}
+      <AnomalyAlertsWidget />
+      <LivestockInvestmentWidget />
+      <BatchMilestoneAlerts />
+      <WeatherWidget branchLocation={branchLocation} />
+
+      {/* Collapsible Production & Financial Tools */}
+      <div className="rounded-[22px] border border-border bg-card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowToolsSection((v) => !v)}
+          className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-muted/40 transition"
+        >
+          <div>
+            <h3 className="text-sm font-semibold">Production, Health &amp; Operations Tools</h3>
+            <p className="text-xs text-muted-foreground">Hen-day rate, break-even, trends, expiry, vet log &amp; invoices</p>
+          </div>
+          {showToolsSection ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+        </button>
+        {showToolsSection && (
+          <div className="p-4 pt-1 space-y-5 border-t border-border/60">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <HenDayProductionRate />
+              <BreakEvenCalculator />
             </div>
-          </CardContent>
-        </Card>
+            <SeasonalTrendAnalysis />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <InventoryExpiryTracker />
+              <VetVisitLog />
+            </div>
+            <InvoiceGenerator />
+          </div>
+        )}
       </div>
 
-      {/* Anomaly Alerts */}
-      <div className="mt-6">
-        <AnomalyAlertsWidget />
-      </div>
-
-      {/* Livestock Investment Widget */}
-      <div className="mt-6">
-        <LivestockInvestmentWidget />
-      </div>
-
-      {/* Batch Milestone Alerts */}
-      <div className="mt-6">
-        <BatchMilestoneAlerts />
-      </div>
-
-      {/* Weather Widget */}
-      <div className="mt-6">
-        <WeatherWidget branchLocation={branchLocation} />
-      </div>
-
-      {/* Hen-Day Production Rate & Break-Even */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-        <HenDayProductionRate />
-        <BreakEvenCalculator />
-      </div>
-
-      {/* Seasonal Trends */}
-      <div className="mt-6">
-        <SeasonalTrendAnalysis />
-      </div>
-
-      {/* Inventory Expiry & Vet Visits */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-        <InventoryExpiryTracker />
-        <VetVisitLog />
-      </div>
-
-      {/* Invoice Generator */}
-      <div className="mt-6">
-        <InvoiceGenerator />
-      </div>
-
-      <div className="mt-6">
-        <h3 className="text-lg font-semibold mb-4">Feed Analytics</h3>
-        <FeedAnalyticsWidget />
-      </div>
-
-      <div className="mt-8">
-        <h3 className="text-lg font-semibold mb-4">Advanced Analytics</h3>
-        <AdminAnalyticsCharts />
+      {/* Collapsible Feed & Advanced Analytics */}
+      <div className="rounded-[22px] border border-border bg-card overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowAdvancedAnalytics((v) => !v)}
+          className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-muted/40 transition"
+        >
+          <div>
+            <h3 className="text-sm font-semibold">Feed &amp; Advanced Analytics</h3>
+            <p className="text-xs text-muted-foreground">Feed efficiency &amp; multi-chart farm performance</p>
+          </div>
+          {showAdvancedAnalytics ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+        </button>
+        {showAdvancedAnalytics && (
+          <div className="p-4 pt-2 space-y-6 border-t border-border/60">
+            <FeedAnalyticsWidget />
+            <AdminAnalyticsCharts />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -210,18 +210,30 @@ const SalesTab = () => {
   return (
     <div className="space-y-5">
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-primary">Sales</h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Track produce sales, payments, and deliveries ({filteredSales.length} records).
-          </p>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight text-primary">Sales</h2>
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Track produce sales, payments, and deliveries ({filteredSales.length} records).
+            </p>
+          </div>
+          <Button
+            onClick={() => navigate("/analytics")}
+            variant="outline"
+            size="icon"
+            className="sm:hidden h-9 w-9 rounded-full shrink-0"
+            title="Analytics"
+            aria-label="Analytics"
+          >
+            <BarChart3 className="h-4 w-4" />
+          </Button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2 [&>button]:w-full sm:[&>button]:w-auto">
           <AddSalesDialog onSuccess={fetchData} />
           <BulkSalesDialog onSuccess={fetchData} />
-          <Button onClick={() => navigate("/analytics")} variant="outline" size="sm" className="rounded-xl h-9">
+          <Button onClick={() => navigate("/analytics")} variant="outline" size="sm" className="hidden sm:inline-flex rounded-xl h-9 shrink-0">
             <BarChart3 className="h-4 w-4 mr-1.5" />
             Analytics
           </Button>

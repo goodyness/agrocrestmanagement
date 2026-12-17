@@ -39,6 +39,8 @@ import BatchWaterTab from "./BatchWaterTab";
 import BatchWhatIfTab from "./BatchWhatIfTab";
 import BatchTraceTab from "./BatchTraceTab";
 import { getBatchDisplayName } from "@/lib/batchName";
+import PaginationControls from "@/components/PaginationControls";
+import { usePagination } from "@/hooks/usePagination";
 
 interface Props {
   batch: any;
@@ -442,6 +444,18 @@ const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
   const totalMortality = mortalityRecords.reduce((sum, m) => sum + Number(m.quantity_dead), 0);
   const purchaseCost = Number(batchData.total_cost || 0);
   const totalInvestment = purchaseCost + totalExpenses;
+
+  const {
+    currentPage: expensePage,
+    totalPages: expenseTotalPages,
+    paginatedRange: expenseRange,
+    goToPage: goToExpensePage,
+    getPageNumbers: getExpensePageNumbers,
+  } = usePagination({
+    totalItems: expenses.length,
+    itemsPerPage: 10,
+  });
+  const pagedExpenses = expenses.slice(expenseRange.startIndex, expenseRange.endIndex);
 
   const upcomingTemplates = templates.filter((t) => t.week_number >= (batchData.age_weeks || 0));
   const completedTemplates = templates.filter((t) => t.week_number < (batchData.age_weeks || 0));
@@ -1099,86 +1113,105 @@ const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
         </TabsContent>
 
         {/* ===== EXPENSES TAB ===== */}
-        <TabsContent value="expenses" className="space-y-3">
-          <div className="flex justify-between items-center">
-            <h3 className="font-semibold text-sm">Batch Expenses</h3>
-            <Button size="sm" onClick={() => setShowAddExpense(true)}>
+        <TabsContent value="expenses" className="space-y-4">
+          <div className="flex justify-between items-center gap-2">
+            <div>
+              <h3 className="font-semibold text-base">Batch Expenses</h3>
+              <p className="text-xs text-muted-foreground">{expenses.length} recorded expense(s)</p>
+            </div>
+            <Button size="sm" className="rounded-xl h-9" onClick={() => setShowAddExpense(true)}>
               <Plus className="h-4 w-4 mr-1" /> Add Expense
             </Button>
           </div>
 
           {/* Expense summary */}
-          <div className="grid grid-cols-3 gap-3">
-            <Card className="border-l-4 border-l-primary">
-              <CardContent className="p-3 text-center">
-                <p className="text-lg font-bold">₦{purchaseCost.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground">Purchase Cost</p>
-              </CardContent>
-            </Card>
-            <Card className="border-l-4 border-l-amber-500">
-              <CardContent className="p-3 text-center">
-                <p className="text-lg font-bold text-amber-600">₦{totalExpenses.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground">Other Expenses</p>
-              </CardContent>
-            </Card>
-            <Card className="border-l-4 border-l-destructive">
-              <CardContent className="p-3 text-center">
-                <p className="text-lg font-bold">₦{totalInvestment.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground">Total Investment</p>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+              <p className="text-base sm:text-lg font-bold">₦{purchaseCost.toLocaleString()}</p>
+              <p className="text-[11px] text-muted-foreground">Purchase Cost</p>
+            </div>
+            <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+              <p className="text-base sm:text-lg font-bold text-amber-600">₦{totalExpenses.toLocaleString()}</p>
+              <p className="text-[11px] text-muted-foreground">Other Expenses</p>
+            </div>
+            <div className="col-span-2 sm:col-span-1 rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+              <p className="text-base sm:text-lg font-bold text-primary">₦{totalInvestment.toLocaleString()}</p>
+              <p className="text-[11px] text-muted-foreground">Total Investment</p>
+            </div>
           </div>
 
           {/* Cost per bird */}
           {batchData.current_quantity > 0 && (
-            <Card className="bg-muted/30">
-              <CardContent className="p-3 flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Cost per animal (alive)</span>
-                <span className="font-bold text-primary">
-                  ₦{Math.round(totalInvestment / batchData.current_quantity).toLocaleString()}
-                </span>
-              </CardContent>
-            </Card>
+            <div className="rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3 flex items-center justify-between">
+              <span className="text-xs sm:text-sm text-muted-foreground">Cost per animal (alive)</span>
+              <span className="font-bold text-primary text-sm sm:text-base">
+                ₦{Math.round(totalInvestment / batchData.current_quantity).toLocaleString()}
+              </span>
+            </div>
           )}
 
           {isAdmin && partnerLink && <PartnerExpenseBreakdown expenses={expenses} />}
 
-
           {expenses.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
+            <Card className="rounded-[22px]">
+              <CardContent className="py-10 text-center text-muted-foreground">
                 <DollarSign className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                <p>No additional expenses recorded yet</p>
+                <p className="text-sm font-medium">No additional expenses recorded yet</p>
                 <p className="text-xs mt-1">Record feed costs, medications, veterinary visits, etc.</p>
               </CardContent>
             </Card>
           ) : (
-            <Card>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead className="hidden sm:table-cell">Description</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {expenses.map((e: any) => (
-                      <TableRow key={e.id}>
-                        <TableCell className="text-sm">{new Date(e.date).toLocaleDateString()}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="text-xs">{e.expense_type}</Badge>
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground hidden sm:table-cell max-w-[200px] truncate">
-                          {e.description || "-"}
-                        </TableCell>
-                        <TableCell className="text-right font-semibold">₦{Number(e.amount).toLocaleString()}</TableCell>
+            <Card className="rounded-[22px] overflow-hidden">
+              <CardContent className="px-3 sm:px-6 py-4 space-y-3">
+                {/* Mobile Card List */}
+                <div className="space-y-2.5 md:hidden">
+                  {pagedExpenses.map((e: any) => (
+                    <div key={e.id} className="rounded-2xl bg-muted/40 border border-border/70 p-3 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant="outline" className="text-[11px] rounded-full">{e.expense_type}</Badge>
+                        <span className="text-sm font-bold">₦{Number(e.amount).toLocaleString()}</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(e.date).toLocaleDateString()} {e.description ? `• ${e.description}` : ""}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {pagedExpenses.map((e: any) => (
+                        <TableRow key={e.id}>
+                          <TableCell className="text-sm">{new Date(e.date).toLocaleDateString()}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="text-xs">{e.expense_type}</Badge>
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground max-w-[260px] truncate">
+                            {e.description || "-"}
+                          </TableCell>
+                          <TableCell className="text-right font-semibold">₦{Number(e.amount).toLocaleString()}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <PaginationControls
+                  currentPage={expensePage}
+                  totalPages={expenseTotalPages}
+                  onPageChange={goToExpensePage}
+                  getPageNumbers={getExpensePageNumbers}
+                />
               </CardContent>
             </Card>
           )}
@@ -1296,44 +1329,52 @@ const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
 
       {/* Add Expense Dialog */}
       <Dialog open={showAddExpense} onOpenChange={setShowAddExpense}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5" /> Record Batch Expense
+        <DialogContent className="max-w-md p-0 gap-0 rounded-[24px] overflow-hidden">
+          <DialogHeader className="px-5 py-4 border-b bg-muted/30">
+            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+              <DollarSign className="h-4 w-4 text-primary" /> Record Batch Expense
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>Expense Type</Label>
-              <Select value={expenseType} onValueChange={setExpenseType}>
-                <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Feed">Feed</SelectItem>
-                  <SelectItem value="Medication">Medication</SelectItem>
-                  <SelectItem value="Vaccination">Vaccination</SelectItem>
-                  <SelectItem value="Veterinary">Veterinary Visit</SelectItem>
-                  <SelectItem value="Housing">Housing/Equipment</SelectItem>
-                  <SelectItem value="Labor">Labor</SelectItem>
-                  <SelectItem value="Transport">Transport</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+          <div className="p-5 space-y-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Expense Type *</Label>
+              <div className="grid grid-cols-4 gap-1.5">
+                {["Feed", "Medication", "Vaccination", "Veterinary", "Housing", "Labor", "Transport", "Other"].map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setExpenseType(t)}
+                    className={`h-8 rounded-xl border text-[11px] font-medium transition ${
+                      expenseType === t
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-muted/40 text-foreground hover:bg-muted/70"
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div>
-              <Label>Amount (₦)</Label>
-              <Input type="number" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} placeholder="e.g. 5000" />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Amount (₦) *</Label>
+                <Input className="rounded-xl h-10" type="number" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} placeholder="e.g. 5000" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Date *</Label>
+                <Input className="rounded-xl h-10" type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} />
+              </div>
             </div>
-            <div>
-              <Label>Date</Label>
-              <Input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} />
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Description (optional)</Label>
+              <Textarea className="rounded-xl min-h-[72px]" value={expenseDescription} onChange={(e) => setExpenseDescription(e.target.value)} placeholder="Details about this expense..." />
             </div>
-            <div>
-              <Label>Description (optional)</Label>
-              <Textarea value={expenseDescription} onChange={(e) => setExpenseDescription(e.target.value)} placeholder="Details about this expense..." />
+            <div className="flex justify-end gap-2 pt-1">
+              <Button type="button" variant="outline" className="rounded-xl" onClick={() => setShowAddExpense(false)}>Cancel</Button>
+              <Button onClick={handleAddExpense} disabled={addingExpense || !expenseType || !expenseAmount} className="rounded-xl px-5">
+                {addingExpense ? "Recording..." : "Record Expense"}
+              </Button>
             </div>
-            <Button onClick={handleAddExpense} disabled={addingExpense || !expenseType || !expenseAmount} className="w-full">
-              {addingExpense ? "Recording..." : "Record Expense"}
-            </Button>
           </div>
         </DialogContent>
       </Dialog>
