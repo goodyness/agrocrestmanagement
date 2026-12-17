@@ -173,63 +173,63 @@ const FeedTab = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-start">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-foreground">Feed Management</h2>
-          <p className="text-muted-foreground">Manage feed types, purchases, and inventory</p>
+          <h2 className="text-2xl font-semibold tracking-tight text-primary">Feed Management</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">Manage feed types, purchases, and inventory.</p>
         </div>
         <LowStockAlertDialog feedTypes={feedTypes} onSuccess={fetchData} branchId={currentBranchId} />
       </div>
 
       <Tabs defaultValue="inventory" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="inventory" className="flex items-center gap-2">
-            <Package className="h-4 w-4" />
+        <TabsList className="rounded-full p-1">
+          <TabsTrigger value="inventory" className="rounded-full text-xs flex items-center gap-1.5">
+            <Package className="h-3.5 w-3.5" />
             Inventory
           </TabsTrigger>
-          <TabsTrigger value="history" className="flex items-center gap-2">
-            <History className="h-4 w-4" />
+          <TabsTrigger value="history" className="rounded-full text-xs flex items-center gap-1.5">
+            <History className="h-3.5 w-3.5" />
             Consumption History
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="inventory" className="space-y-6">
+        <TabsContent value="inventory" className="space-y-5">
           {lowStockItems.length > 0 && (
-            <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-4 flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-destructive mt-0.5" />
+            <div className="bg-destructive/10 border border-destructive/30 rounded-[22px] p-4 flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 shrink-0" />
               <div>
-                <h4 className="font-semibold text-destructive">Low Stock Alert</h4>
-                <p className="text-sm text-muted-foreground">
+                <h4 className="font-semibold text-sm text-destructive">Low Stock Alert</h4>
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {lowStockItems.map(a => a.feed_types?.feed_name).join(", ")} running low. Consider restocking soon.
                 </p>
               </div>
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Feed Types Card */}
-            <Card>
-              <CardHeader>
-                <div className="flex justify-between items-center">
+            <Card className="rounded-[22px]">
+              <CardHeader className="px-3.5 sm:px-6 pb-3">
+                <div className="flex justify-between items-center gap-2">
                   <div>
-                    <CardTitle>Feed Types</CardTitle>
-                    <CardDescription>Define types of feed and pricing</CardDescription>
+                    <CardTitle className="text-base">Feed Types</CardTitle>
+                    <CardDescription className="text-xs">Define types of feed and pricing</CardDescription>
                   </div>
                   <AddFeedTypeDialog onSuccess={fetchData} branchId={currentBranchId} />
                 </div>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
+              <CardContent className="px-3.5 sm:px-6 pb-4">
+                <div className="space-y-2.5">
                   {feedTypes.length === 0 ? (
                     <p className="text-sm text-muted-foreground">No feed types added yet</p>
                   ) : (
                     feedTypes.map((type) => (
-                      <div key={type.id} className="p-3 bg-muted/50 rounded-lg">
+                      <div key={type.id} className="p-3 bg-muted/40 border border-border/60 rounded-2xl">
                         <div className="flex justify-between items-start gap-2">
-                          <div className="flex-1">
-                            <p className="font-medium text-foreground">{type.feed_name}</p>
-                            <p className="text-sm text-muted-foreground">Unit: {type.unit_type}</p>
-                            <p className="text-sm font-medium text-primary mt-1">
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-sm text-foreground truncate">{type.feed_name}</p>
+                            <p className="text-xs text-muted-foreground">Unit: {type.unit_type}</p>
+                            <p className="text-xs font-semibold text-primary mt-1">
                               ₦{Number(type.price_per_unit).toLocaleString()}/{type.unit_type}
                             </p>
                           </div>
@@ -243,20 +243,20 @@ const FeedTab = () => {
             </Card>
 
             {/* Current Inventory Card */}
-            <Card>
-              <CardHeader>
-                <div className="flex justify-between items-center">
+            <Card className="rounded-[22px]">
+              <CardHeader className="px-3.5 sm:px-6 pb-3">
+                <div className="flex justify-between items-center gap-2">
                   <div>
-                    <CardTitle className="flex items-center gap-2">
-                      <Package className="h-5 w-5" />
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Package className="h-4 w-4 text-primary" />
                       Current Inventory
                     </CardTitle>
-                    <CardDescription>Available feed stock levels</CardDescription>
+                    <CardDescription className="text-xs">Available feed stock levels</CardDescription>
                   </div>
                   <AddFeedPurchaseDialog feedTypes={feedTypes} onSuccess={fetchData} branchId={currentBranchId} />
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="px-3.5 sm:px-6 pb-4">
                 <div className="space-y-3">
                   {feedTypes.length === 0 ? (
                     <p className="text-sm text-muted-foreground">No feed types added yet. Add a feed type first.</p>

@@ -24,7 +24,6 @@ interface Customer {
   customer_type: string;
   notes: string | null;
   is_active: boolean;
-  branch_id?: string | null;
   created_at: string;
   total_purchases?: number;
   total_paid?: number;
@@ -41,12 +40,6 @@ interface SalesRecord {
   total_amount: number;
   payment_status: string;
   amount_paid: number;
-}
-
-function normalizePhoneDigits(phone: string | null | undefined): string {
-  const digits = String(phone ?? "").replace(/\D/g, "");
-  if (digits.startsWith("234") && digits.length === 13) return `0${digits.slice(3)}`;
-  return digits;
 }
 
 const CustomersTab = () => {
@@ -126,15 +119,12 @@ const CustomersTab = () => {
     setImportLoading(true);
 
     // Check if customer already exists with this name
-    let existingQuery = supabase
+    const { data: existingCustomer } = await supabase
       .from("customers")
       .select("id")
       .ilike("name", buyerName)
-      .limit(1);
-    if (currentBranchId) {
-      existingQuery = existingQuery.or(`branch_id.eq.${currentBranchId},branch_id.is.null`);
-    }
-    const { data: existingCustomer } = await existingQuery.maybeSingle();
+      .eq("branch_id", currentBranchId)
+      .single();
 
     let customerId: string;
 
@@ -193,9 +183,7 @@ const CustomersTab = () => {
 
   const fetchCustomers = async () => {
     let query = supabase.from("customers").select("*").order("name");
-    if (currentBranchId) {
-      query = query.or(`branch_id.eq.${currentBranchId},branch_id.is.null`);
-    }
+    if (currentBranchId) query = query.eq("branch_id", currentBranchId);
     const { data: customersData } = await query;
 
     // Fetch sales totals for each customer
@@ -254,74 +242,17 @@ const CustomersTab = () => {
     if (!window.confirm(`Send one reminder to ${selectedCustomer.name} covering ${unpaidSales.length} unpaid purchase(s) totalling ₦${unpaidTotal.toLocaleString()}?`)) return;
     await deliverReminder(selectedCustomer);
   };
-  const checkContactUniqueness = async (
-    rawPhone: string | null | undefined,
-    rawEmail: string | null | undefined,
-    excludeCustomerId?: string,
-  ): Promise<string | null> => {
-    const cleanEmail = String(rawEmail ?? "").trim().toLowerCase();
-    const cleanPhone = String(rawPhone ?? "").trim();
-
-    if (cleanEmail) {
-      let emailQuery = supabase
-        .from("customers")
-        .select("id, name")
-        .ilike("email", cleanEmail)
-        .limit(1);
-      if (excludeCustomerId) emailQuery = emailQuery.neq("id", excludeCustomerId);
-      const { data: existingCustEmail } = await emailQuery.maybeSingle();
-      if (existingCustEmail) {
-        return `Email "${cleanEmail}" is already used by customer "${existingCustEmail.name}".`;
-      }
-
-      const { data: existingProfile } = await supabase
-        .from("profiles")
-        .select("id")
-        .ilike("email", cleanEmail)
-        .limit(1)
-        .maybeSingle();
-      if (existingProfile) {
-        return `Email "${cleanEmail}" belongs to an existing farm user account.`;
-      }
-    }
-
-    if (cleanPhone) {
-      const targetDigits = normalizePhoneDigits(cleanPhone);
-      if (targetDigits.length >= 7) {
-        const tail = targetDigits.slice(-7);
-        let phoneQuery = supabase
-          .from("customers")
-          .select("id, name, phone")
-          .ilike("phone", `%${tail}%`)
-          .limit(20);
-        if (excludeCustomerId) phoneQuery = phoneQuery.neq("id", excludeCustomerId);
-        const { data: phoneCandidates } = await phoneQuery;
-        const match = (phoneCandidates || []).find(
-          (c) => normalizePhoneDigits(c.phone) === targetDigits,
-        );
-        if (match) {
-          return `Phone number is already used by customer "${match.name}".`;
-        }
-      }
-    }
-
-    return null;
-  };
-
   const saveEmailAndSend = async (e: React.FormEvent) => {
     e.preventDefault(); if (!emailReminder || savingEmail) return;
     const parsed = customerEmailSchema.safeParse(reminderEmail);
     if (!parsed.success) { setEmailError("Enter a valid email address"); return; }
     setSavingEmail(true); setEmailError("");
     try {
-      const cleanEmail = parsed.data.trim().toLowerCase();
-      const conflict = await checkContactUniqueness(null, cleanEmail, emailReminder.customer.id);
-      if (conflict) { setEmailError(conflict); return; }
-      const { data, error } = await supabase.from("customers").update({ email: cleanEmail }).eq("id", emailReminder.customer.id).select("id").single();
-      if (error || !data) { setEmailError(error?.code === "23505" ? "This email is already in use." : "Could not save this email. Please try again."); return; }
-      const updated = { ...emailReminder.customer, email: cleanEmail };
-      setCustomers(previous => previous.map(c => c.id === updated.id ? { ...c, email: cleanEmail } : c));
-      setSelectedCustomer(previous => previous?.id === updated.id ? { ...previous, email: cleanEmail } : previous);
+      const { data, error } = await supabase.from("customers").update({ email: parsed.data }).eq("id", emailReminder.customer.id).select("id").single();
+      if (error || !data) { setEmailError("Could not save this email. Please try again."); return; }
+      const updated = { ...emailReminder.customer, email: parsed.data };
+      setCustomers(previous => previous.map(c => c.id === updated.id ? { ...c, email: parsed.data } : c));
+      setSelectedCustomer(previous => previous?.id === updated.id ? { ...previous, email: parsed.data } : previous);
       setEmailReminder(null);
       await deliverReminder(updated);
     } catch { setEmailError("Could not save this email. Please try again."); }
@@ -348,26 +279,15 @@ const CustomersTab = () => {
     e.preventDefault();
     setLoading(true);
 
-    const cleanPhone = formData.phone.trim() || null;
-    const cleanEmail = formData.email.trim().toLowerCase() || null;
-    const conflict = await checkContactUniqueness(cleanPhone, cleanEmail);
-    if (conflict) {
-      toast.error(conflict);
-      setLoading(false);
-      return;
-    }
-
     const { error } = await supabase.from("customers").insert({
       ...formData,
-      phone: cleanPhone,
-      email: cleanEmail,
       credit_limit: formData.credit_limit === "" ? null : Number(formData.credit_limit),
       payment_terms_days: Number(formData.payment_terms_days),
       branch_id: currentBranchId,
     });
 
     if (error) {
-      toast.error(error.code === "23505" ? "Phone number or email is already used by another customer." : "Failed to add customer");
+      toast.error("Failed to add customer");
       console.error(error);
     } else {
       toast.success("Customer added successfully");
@@ -383,28 +303,13 @@ const CustomersTab = () => {
     if (!selectedCustomer) return;
     setLoading(true);
 
-    const cleanPhone = formData.phone.trim() || null;
-    const cleanEmail = formData.email.trim().toLowerCase() || null;
-    const conflict = await checkContactUniqueness(cleanPhone, cleanEmail, selectedCustomer.id);
-    if (conflict) {
-      toast.error(conflict);
-      setLoading(false);
-      return;
-    }
-
     const { error } = await supabase
       .from("customers")
-      .update({
-        ...formData,
-        phone: cleanPhone,
-        email: cleanEmail,
-        credit_limit: formData.credit_limit === "" ? null : Number(formData.credit_limit),
-        payment_terms_days: Number(formData.payment_terms_days),
-      })
+      .update({ ...formData, credit_limit: formData.credit_limit === "" ? null : Number(formData.credit_limit), payment_terms_days: Number(formData.payment_terms_days) })
       .eq("id", selectedCustomer.id);
 
     if (error) {
-      toast.error(error.code === "23505" ? "Phone number or email is already used by another customer." : "Failed to update customer");
+      toast.error("Failed to update customer");
       console.error(error);
     } else {
       toast.success("Customer updated successfully");
@@ -631,46 +536,34 @@ const CustomersTab = () => {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Users className="h-4 w-4 text-primary" />
-              Total Customers
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalCustomers}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-primary" />
-              Total Revenue
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-primary">₦{totalRevenue.toLocaleString()}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4 text-destructive" />
-              Outstanding Balance
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-destructive">₦{totalOwed.toLocaleString()}</div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Total Customers</span>
+            <Users className="h-4 w-4 text-primary" />
+          </div>
+          <p className="text-lg sm:text-2xl font-bold">{totalCustomers}</p>
+        </div>
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Total Revenue</span>
+            <TrendingUp className="h-4 w-4 text-primary" />
+          </div>
+          <p className="text-lg sm:text-2xl font-bold text-primary">₦{totalRevenue.toLocaleString()}</p>
+        </div>
+        <div className="col-span-2 lg:col-span-1 rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Outstanding Balance</span>
+            <ShoppingBag className="h-4 w-4 text-destructive" />
+          </div>
+          <p className="text-lg sm:text-2xl font-bold text-destructive">₦{totalOwed.toLocaleString()}</p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Customers List */}
-        <Card>
-          <CardHeader>
+        <Card className="rounded-[22px]">
+          <CardHeader className="px-3.5 sm:px-6 pb-3">
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5" />
               Customers ({customers.length})
@@ -697,16 +590,11 @@ const CustomersTab = () => {
                     >
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
+                          <div className="flex items-center gap-2">
                             <p className="font-semibold">{customer.name}</p>
                             <Badge variant={customer.customer_type === "wholesale" ? "default" : "secondary"}>
                               {customer.customer_type}
                             </Badge>
-                            {!customer.branch_id && (
-                              <Badge variant="outline" className="text-[10px]">
-                                All Branches · Rewards
-                              </Badge>
-                            )}
                           </div>
                           {customer.phone && (
                             <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">

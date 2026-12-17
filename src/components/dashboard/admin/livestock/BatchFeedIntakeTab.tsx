@@ -12,7 +12,7 @@ import {
   ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from "recharts";
 import { toast } from "sonner";
-import { Wheat, Trash2, Pencil, Sparkles, Info, AlertTriangle, CheckCircle, TrendingUp, Download, History } from "lucide-react";
+import { Wheat, Trash2, Pencil, Sparkles, Info, AlertTriangle, CheckCircle, TrendingUp, Download, History, ChevronDown, ChevronUp } from "lucide-react";
 import { exportToCSV } from "@/lib/exportUtils";
 import { User } from "@supabase/supabase-js";
 
@@ -63,6 +63,10 @@ export default function BatchFeedIntakeTab({ batch, user }: Props) {
   const [backfillDismissed, setBackfillDismissed] = useState(
     () => localStorage.getItem(`fi_backfill_dismissed_${batch?.id}`) === "1"
   );
+  const [openWeekly, setOpenWeekly] = useState(true);
+  const [openMonthly, setOpenMonthly] = useState(false);
+  const [openOtherExp, setOpenOtherExp] = useState(false);
+  const [openHistory, setOpenHistory] = useState(false);
 
   const [settings, setSettings] = useState({
     bagSize: 25,
@@ -309,25 +313,25 @@ export default function BatchFeedIntakeTab({ batch, user }: Props) {
   return (
     <div className="space-y-3">
       {/* All-time profit banner */}
-      <Card className={totals.net >= 0 ? "border-primary/40 bg-primary/5" : "border-destructive/40 bg-destructive/5"}>
+      <Card className={`rounded-[22px] ${totals.net >= 0 ? "border-primary/40 bg-primary/5" : "border-destructive/40 bg-destructive/5"}`}>
         <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="text-xs text-muted-foreground flex items-center gap-1"><TrendingUp className="h-3.5 w-3.5" /> All-time profit (eggs − feed − other batch expenses)</p>
-            <p className={`text-3xl font-bold ${totals.net >= 0 ? "text-primary" : "text-destructive"}`}>{money(totals.net)}</p>
+            <p className={`text-2xl sm:text-3xl font-bold ${totals.net >= 0 ? "text-primary" : "text-destructive"}`}>{money(totals.net)}</p>
             <p className="text-[11px] text-muted-foreground">
               {daily.length ? `${daily[0].date} → ${daily[daily.length - 1].date} · ${daily.length} day(s) tracked` : "No production or feed rate recorded yet"}
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div><p className="text-sm font-bold">{money(totals.eggRevenue)}</p><p className="text-[10px] text-muted-foreground">Egg revenue</p></div>
-            <div><p className="text-sm font-bold text-destructive">{money(totals.feedCost)}</p><p className="text-[10px] text-muted-foreground">Feed cost</p></div>
-            <div><p className="text-sm font-bold text-destructive">{money(totals.otherExp)}</p><p className="text-[10px] text-muted-foreground">Other expenses</p></div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl bg-background/70 p-2"><p className="text-xs sm:text-sm font-bold">{money(totals.eggRevenue)}</p><p className="text-[10px] text-muted-foreground">Egg revenue</p></div>
+            <div className="rounded-xl bg-background/70 p-2"><p className="text-xs sm:text-sm font-bold text-destructive">{money(totals.feedCost)}</p><p className="text-[10px] text-muted-foreground">Feed cost</p></div>
+            <div className="rounded-xl bg-background/70 p-2"><p className="text-xs sm:text-sm font-bold text-destructive">{money(totals.otherExp)}</p><p className="text-[10px] text-muted-foreground">Other exp.</p></div>
           </div>
         </CardContent>
       </Card>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Stat label="Profit today" value={money(todayRow?.net || 0)} accent={(todayRow?.net || 0) >= 0 ? "text-primary" : "text-destructive"} />
         <Stat label="Avg profit / day" value={money(totals.profitPerDay)} />
         <Stat label="Avg profit / week" value={money(totals.profitPerWeek)} />
@@ -688,10 +692,10 @@ export default function BatchFeedIntakeTab({ batch, user }: Props) {
 
 function Stat({ label, value, sub, accent }: { label: string; value: string; sub?: string; accent?: string }) {
   return (
-    <Card><CardContent className="p-3 text-center">
-      <p className={`text-base font-bold ${accent || ""}`}>{value}</p>
-      <p className="text-[10px] text-muted-foreground">{label}</p>
-      {sub && <p className="text-[9px] text-muted-foreground">{sub}</p>}
-    </CardContent></Card>
+    <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+      <p className={`text-base sm:text-lg font-bold ${accent || ""}`}>{value}</p>
+      <p className="text-[11px] text-muted-foreground">{label}</p>
+      {sub && <p className="text-[10px] text-muted-foreground">{sub}</p>}
+    </div>
   );
 }

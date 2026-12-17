@@ -47,16 +47,18 @@ export function ManagerOverviewPage({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
         {metrics.map(m => (
-          <Card key={m.label}>
-            <CardContent className="p-4 sm:p-5">
+          <Card key={m.label} className="rounded-[22px]">
+            <CardContent className="p-4">
               <div className="flex justify-between items-center gap-2">
-                <span className="text-sm text-muted-foreground">{m.label}</span>
-                <m.icon className="h-5 w-5 text-primary shrink-0" />
+                <span className="text-xs font-medium text-muted-foreground">{m.label}</span>
+                <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <m.icon className="h-4 w-4" />
+                </div>
               </div>
-              <p className="text-xl sm:text-2xl font-semibold mt-3 break-words">{m.value}</p>
-              <p className="text-xs text-muted-foreground mt-2">{m.sub}</p>
+              <p className="text-lg sm:text-2xl font-bold mt-2.5 break-words">{m.value}</p>
+              <p className="text-[11px] text-muted-foreground mt-1">{m.sub}</p>
             </CardContent>
           </Card>
         ))}

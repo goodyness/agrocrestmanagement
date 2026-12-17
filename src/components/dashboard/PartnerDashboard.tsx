@@ -203,7 +203,7 @@ const PartnerDashboard = ({ user }: Props) => {
 
                 {/* KPI grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <Card className="border-primary/20">
+                  <Card className="rounded-[22px] border-primary/20">
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-1">
                         <p className="text-xs text-muted-foreground">Batches</p>
@@ -212,7 +212,7 @@ const PartnerDashboard = ({ user }: Props) => {
                       <p className="text-2xl font-bold">{links.length}</p>
                     </CardContent>
                   </Card>
-                  <Card>
+                  <Card className="rounded-[22px]">
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-1">
                         <p className="text-xs text-muted-foreground">Live Animals</p>
@@ -222,7 +222,7 @@ const PartnerDashboard = ({ user }: Props) => {
                       <p className="text-[11px] text-muted-foreground">of {totalInitial} started</p>
                     </CardContent>
                   </Card>
-                  <Card>
+                  <Card className="rounded-[22px]">
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-1">
                         <p className="text-xs text-muted-foreground">Invested</p>
@@ -231,7 +231,7 @@ const PartnerDashboard = ({ user }: Props) => {
                       <p className="text-xl font-bold">₦{totalInvestment.toLocaleString()}</p>
                     </CardContent>
                   </Card>
-                  <Card>
+                  <Card className="rounded-[22px]">
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-1">
                         <p className="text-xs text-muted-foreground">Mortalities</p>

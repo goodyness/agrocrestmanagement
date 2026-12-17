@@ -264,16 +264,20 @@ const UsersTab = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <Card className="border-border/50 shadow-lg">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary" />
-            <CardTitle>User Management</CardTitle>
+    <div className="space-y-5">
+      <Card className="rounded-[22px] border-border/60 shadow-sm overflow-hidden">
+        <CardHeader className="px-3.5 sm:px-6 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Users className="h-4 w-4" />
+            </div>
+            <div>
+              <CardTitle className="text-lg">User Management</CardTitle>
+              <CardDescription className="text-xs">Manage user accounts, roles, and branch assignments</CardDescription>
+            </div>
           </div>
-          <CardDescription>Manage user accounts, roles, and branch assignments</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-3 sm:px-6 pb-4">
           <div className="rounded-md border overflow-x-auto">
             <Table>
               <TableHeader>

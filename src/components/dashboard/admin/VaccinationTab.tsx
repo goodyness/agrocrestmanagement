@@ -115,20 +115,22 @@ const VaccinationTab = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-foreground">Vaccination Management</h2>
-          <p className="text-muted-foreground">Track vaccinations and schedule reminders</p>
+          <h2 className="text-2xl font-semibold tracking-tight text-primary">Vaccination</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">Track vaccinations and schedule reminders.</p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <Button
             variant="outline"
+            size="sm"
+            className="rounded-xl h-9"
             onClick={sendTestReminder}
             disabled={sendingReminder}
           >
-            <Mail className="h-4 w-4 mr-2" />
-            {sendingReminder ? "Sending..." : "Send Test Reminder"}
+            <Mail className="h-4 w-4 mr-1.5" />
+            {sendingReminder ? "Sending..." : "Test Reminder"}
           </Button>
           <AddVaccinationTypeDialog onSuccess={fetchData} branchId={currentBranchId} />
           <VaccinationScheduleDialog 
@@ -142,26 +144,26 @@ const VaccinationTab = () => {
 
       {/* Upcoming Vaccinations Alert */}
       {upcomingVaccinations.some(v => v.isDueSoon || v.isOverdue) && (
-        <Card className="border-yellow-500/50 bg-yellow-500/5">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg flex items-center gap-2 text-yellow-700">
-              <AlertTriangle className="h-5 w-5" />
+        <Card className="rounded-[22px] border-amber-500/40 bg-amber-500/5">
+          <CardHeader className="px-3.5 sm:px-6 pb-2">
+            <CardTitle className="text-base flex items-center gap-2 text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="h-4 w-4" />
               Vaccination Alerts
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-3.5 sm:px-6 pb-4">
             <div className="space-y-2">
               {upcomingVaccinations
                 .filter(v => v.isDueSoon || v.isOverdue)
                 .map((item) => (
-                  <div key={item.id} className="flex justify-between items-center p-2 bg-background rounded-lg">
+                  <div key={item.id} className="flex justify-between items-center p-3 bg-background rounded-2xl border border-border/60">
                     <div>
-                      <p className="font-medium">{item.vaccination_types?.name}</p>
-                      <p className="text-sm text-muted-foreground">{item.livestock_categories?.name}</p>
+                      <p className="font-semibold text-sm">{item.vaccination_types?.name}</p>
+                      <p className="text-xs text-muted-foreground">{item.livestock_categories?.name}</p>
                     </div>
                     <div className="text-right">
                       {getStatusBadge(item)}
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <p className="text-[11px] text-muted-foreground mt-1">
                         {format(item.nextDueDate, "MMM dd, yyyy")}
                       </p>
                     </div>
@@ -172,31 +174,31 @@ const VaccinationTab = () => {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Vaccination Types */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Syringe className="h-5 w-5" />
+        <Card className="rounded-[22px]">
+          <CardHeader className="px-3.5 sm:px-6 pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Syringe className="h-4 w-4 text-primary" />
               Vaccination Types
             </CardTitle>
-            <CardDescription>Configured vaccines and supplements</CardDescription>
+            <CardDescription className="text-xs">Configured vaccines and supplements</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
+          <CardContent className="px-3.5 sm:px-6 pb-4">
+            <div className="space-y-2.5">
               {vaccinationTypes.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No vaccination types added yet</p>
               ) : (
                 vaccinationTypes.map((type) => (
-                  <div key={type.id} className="p-3 bg-muted/50 rounded-lg">
-                    <div className="flex justify-between items-start">
+                  <div key={type.id} className="p-3 bg-muted/40 border border-border/60 rounded-2xl">
+                    <div className="flex justify-between items-start gap-2">
                       <div>
-                        <p className="font-medium text-foreground">{type.name}</p>
+                        <p className="font-semibold text-sm text-foreground">{type.name}</p>
                         {type.description && (
-                          <p className="text-sm text-muted-foreground">{type.description}</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">{type.description}</p>
                         )}
                       </div>
-                      <Badge variant="outline">Every {type.interval_weeks} weeks</Badge>
+                      <Badge variant="outline" className="rounded-full text-[11px] shrink-0">Every {type.interval_weeks}w</Badge>
                     </div>
                   </div>
                 ))
@@ -206,21 +208,21 @@ const VaccinationTab = () => {
         </Card>
 
         {/* Upcoming Schedule */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
+        <Card className="rounded-[22px]">
+          <CardHeader className="px-3.5 sm:px-6 pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-primary" />
               Upcoming Vaccinations
             </CardTitle>
-            <CardDescription>Scheduled vaccinations by category</CardDescription>
+            <CardDescription className="text-xs">Scheduled vaccinations by category</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
+          <CardContent className="px-3.5 sm:px-6 pb-4">
+            <div className="space-y-2.5">
               {upcomingVaccinations.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No vaccination schedules configured</p>
               ) : (
                 upcomingVaccinations.map((item) => (
-                  <div key={item.id} className="p-3 bg-muted/50 rounded-lg">
+                  <div key={item.id} className="p-3 bg-muted/40 border border-border/60 rounded-2xl">
                     <div className="flex justify-between items-start">
                       <div>
                         <p className="font-medium text-foreground">{item.vaccination_types?.name}</p>

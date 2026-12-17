@@ -65,34 +65,34 @@ const PartnersTab = () => {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {partners.map((p: any) => (
-            <Card key={p.id} className="hover:shadow-md transition-shadow">
+            <Card key={p.id} className="rounded-[22px] hover:border-primary/40 transition-colors">
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold truncate">{p.profiles?.name}</p>
                     <p className="text-xs text-muted-foreground truncate">{p.profiles?.email}</p>
-                    {p.phone && <p className="text-xs text-muted-foreground">📞 {p.phone}</p>}
-                    <div className="flex items-center gap-2 mt-2 flex-wrap">
-                      <Badge variant="outline" className="text-xs">
+                    {p.phone && <p className="text-xs text-muted-foreground mt-0.5">📞 {p.phone}</p>}
+                    <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
+                      <Badge variant="outline" className="text-[11px] rounded-full">
                         <MapPin className="h-3 w-3 mr-1" />
                         {p.branches?.name || (p.branch_id || p.profiles?.branch_id ? "Assigned branch" : "No branch")}
                       </Badge>
-                      <Badge variant="secondary" className="text-xs">
+                      <Badge variant="secondary" className="text-[11px] rounded-full">
                         {p.partner_batches?.length || 0} batch{(p.partner_batches?.length || 0) === 1 ? "" : "es"}
                       </Badge>
                       {(p.partner_batches?.length || 0) > 0 && (
-                        <Badge variant="outline" className="text-xs">
+                        <Badge variant="outline" className="text-[11px] rounded-full">
                           ₦{(p.partner_batches?.reduce((s: number, b: any) => s + Number(b.investment_amount || 0), 0)).toLocaleString()}
                         </Badge>
                       )}
                     </div>
                     {p.notes && <p className="text-xs text-muted-foreground mt-2 italic">"{p.notes}"</p>}
                   </div>
-                  <div className="flex flex-col gap-1">
-                    <Button size="sm" variant="outline" onClick={() => setManaging(p)}>
+                  <div className="flex flex-col gap-1 shrink-0">
+                    <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs" onClick={() => setManaging(p)}>
                       <Link2 className="h-3.5 w-3.5 mr-1" /> Batches
                     </Button>
-                    <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => remove(p)}>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive self-end" onClick={() => remove(p)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

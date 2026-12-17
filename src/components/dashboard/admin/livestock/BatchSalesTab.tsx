@@ -12,6 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Plus, TrendingUp } from "lucide-react";
+import PaginationControls from "@/components/PaginationControls";
+import { usePagination } from "@/hooks/usePagination";
 
 interface Props { batch: any; onChange?: () => void }
 
@@ -112,9 +114,7 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
 
   const loadCustomers = async () => {
     let q = supabase.from("customers").select("id, name").eq("is_active", true).order("name");
-    if (batch?.branch_id) {
-      q = q.or(`branch_id.eq.${batch.branch_id},branch_id.is.null`);
-    }
+    if (batch?.branch_id) q = q.eq("branch_id", batch.branch_id);
     const { data } = await q;
     setCustomers(data || []);
   };
@@ -221,15 +221,15 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
 
   return (
     <div className="space-y-3">
-      <Card className="border-primary/20">
+      <Card className="rounded-[22px] border-primary/20">
         <CardContent className="p-4 space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold flex items-center gap-2"><TrendingUp className="h-4 w-4 text-primary" /> Sales vs Cost Recovery</p>
-            <Badge variant={netProfit > 0 ? "default" : "secondary"}>
+            <Badge variant={netProfit > 0 ? "default" : "secondary"} className="rounded-full">
               {netProfit > 0 ? "In Profit" : "Recovering costs"}
             </Badge>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-center">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 text-center">
             <Box label="Total Sales" value={totalSales} />
             <Box label="Purchase Cost" value={costs.purchase} />
             <Box label="Expenses" value={costs.expenses} />
@@ -241,53 +241,77 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <Card className="rounded-[22px] overflow-hidden">
+        <CardHeader className="px-3.5 sm:px-6 flex flex-row items-center justify-between pb-3">
           <CardTitle className="text-sm">Sales — Total ₦{totalSales.toLocaleString()}</CardTitle>
           {isAdmin ? (
-            <Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" /> Record Sale</Button>
+            <Button size="sm" className="rounded-xl h-8" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" /> Record Sale</Button>
           ) : (
             <span className="text-xs text-muted-foreground">Recorded by farm admin</span>
           )}
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-3 sm:px-6 pb-4 space-y-3">
           {rows.length === 0 ? (
             <p className="text-xs text-muted-foreground py-6 text-center">No sales recorded yet</p>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Product</TableHead>
-                    <TableHead>Qty</TableHead>
-                    <TableHead>Unit ₦</TableHead>
-                    <TableHead>Total ₦</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Payment</TableHead>
-                    <TableHead>By</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell className="text-xs">{r.sale_date}</TableCell>
-                      <TableCell className="text-xs">{r.product_name || "—"}</TableCell>
-                      <TableCell>{r.quantity} {r.unit || ""}</TableCell>
-                      <TableCell>{Number(r.unit_price).toLocaleString()}</TableCell>
-                      <TableCell className="font-medium">{Number(r.total_amount).toLocaleString()}</TableCell>
-                      <TableCell className="text-xs">{r.customers?.name || r.buyer || "—"}</TableCell>
-                      <TableCell className="text-xs capitalize">
-                        <Badge variant={r.payment_status === "paid" ? "default" : "secondary"} className="text-[10px]">
-                          {(r.payment_status || "paid").replace(/_/g, " ")}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{r.profiles?.name || "—"}</TableCell>
+            <>
+              <div className="space-y-2.5 md:hidden">
+                {rows.map((r) => (
+                  <div key={r.id} className="rounded-2xl bg-muted/40 border border-border/70 p-3 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold">{r.product_name || "—"}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {r.sale_date} • {r.quantity} {r.unit || ""} × ₦{Number(r.unit_price).toLocaleString()}
+                        </p>
+                      </div>
+                      <span className="text-sm font-bold">₦{Number(r.total_amount).toLocaleString()}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                      <span>{r.customers?.name || r.buyer || "Walk-in"} • {r.profiles?.name || "—"}</span>
+                      <Badge variant={r.payment_status === "paid" ? "default" : "secondary"} className="text-[10px] rounded-full capitalize">
+                        {(r.payment_status || "paid").replace(/_/g, " ")}
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Product</TableHead>
+                      <TableHead>Qty</TableHead>
+                      <TableHead>Unit ₦</TableHead>
+                      <TableHead>Total ₦</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Payment</TableHead>
+                      <TableHead>By</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((r) => (
+                      <TableRow key={r.id}>
+                        <TableCell className="text-xs">{r.sale_date}</TableCell>
+                        <TableCell className="text-xs">{r.product_name || "—"}</TableCell>
+                        <TableCell>{r.quantity} {r.unit || ""}</TableCell>
+                        <TableCell>{Number(r.unit_price).toLocaleString()}</TableCell>
+                        <TableCell className="font-medium">{Number(r.total_amount).toLocaleString()}</TableCell>
+                        <TableCell className="text-xs">{r.customers?.name || r.buyer || "—"}</TableCell>
+                        <TableCell className="text-xs capitalize">
+                          <Badge variant={r.payment_status === "paid" ? "default" : "secondary"} className="text-[10px]">
+                            {(r.payment_status || "paid").replace(/_/g, " ")}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{r.profiles?.name || "—"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -386,7 +410,7 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
 
 function Box({ label, value, tone }: { label: string; value: number; tone?: "ok" | "warn" }) {
   return (
-    <div className="rounded-md border p-2">
+    <div className="rounded-2xl bg-muted/50 border border-border p-3">
       <p className={`text-sm font-bold ${tone === "ok" ? "text-primary" : tone === "warn" ? "text-destructive" : ""}`}>₦{value.toLocaleString()}</p>
       <p className="text-[10px] text-muted-foreground">{label}</p>
     </div>
