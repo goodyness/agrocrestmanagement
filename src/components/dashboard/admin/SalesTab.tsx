@@ -7,7 +7,19 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format, isWithinInterval, startOfDay, endOfDay } from "date-fns";
 import { useBranch } from "@/contexts/BranchContext";
-import { BarChart3, CreditCard, Truck, Package, Eye, Calendar as CalendarIcon, X } from "lucide-react";
+import {
+  BarChart3,
+  CreditCard,
+  Truck,
+  Package,
+  Eye,
+  Calendar as CalendarIcon,
+  X,
+  Search,
+  DollarSign,
+  CheckCircle2,
+  Clock,
+} from "lucide-react";
 import UpdatePaymentDialog from "./dialogs/UpdatePaymentDialog";
 import PendingPaymentsDialog from "./dialogs/PendingPaymentsDialog";
 import PaginationControls from "@/components/PaginationControls";
@@ -34,7 +46,8 @@ const SalesTab = () => {
   const [selectedSale, setSelectedSale] = useState<any>(null);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [pendingDialogOpen, setPendingDialogOpen] = useState(false);
-  const [deliveryFilter, setDeliveryFilter] = useState<'all' | 'preorder' | 'delivered'>('all');
+  const [deliveryFilter, setDeliveryFilter] = useState<"all" | "preorder" | "delivered">("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [date, setDate] = useState<DateRange | undefined>();
   const [selectedProduct, setSelectedProduct] = useState<string>("all");
@@ -60,8 +73,7 @@ const SalesTab = () => {
 
     if (data) {
       setSales(data);
-      // Extract unique product names for the filter dropdown
-      const uniqueProducts = Array.from(new Set(data.map(s => s.product_name || s.product_type))).filter(Boolean) as string[];
+      const uniqueProducts = Array.from(new Set(data.map((s) => s.product_name || s.product_type))).filter(Boolean) as string[];
       setAvailableProducts(uniqueProducts);
     }
   };
@@ -69,12 +81,10 @@ const SalesTab = () => {
   useEffect(() => {
     let result = sales;
 
-    // Delivery filter
-    if (deliveryFilter !== 'all') {
+    if (deliveryFilter !== "all") {
       result = result.filter((s) => s.delivery_status === deliveryFilter);
     }
 
-    // Date range filter
     if (date?.from) {
       const fromD = startOfDay(date.from);
       const toD = date.to ? endOfDay(date.to) : endOfDay(date.from);
@@ -85,55 +95,59 @@ const SalesTab = () => {
       });
     }
 
-    // Product filter
     if (selectedProduct !== "all") {
-      result = result.filter((s) => (s.product_name === selectedProduct || s.product_type === selectedProduct));
+      result = result.filter((s) => s.product_name === selectedProduct || s.product_type === selectedProduct);
+    }
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      result = result.filter((s) =>
+        [s.product_name, s.product_type, s.customers?.name, s.buyer_name, s.profiles?.name]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(q)
+      );
     }
 
     setFilteredSales(result);
 
-    // Calculate totals for currently filtered data
     const total = result.reduce((acc, curr) => acc + Number(curr.total_amount || 0), 0);
     const paid = result.reduce((acc, curr) => acc + Number(curr.amount_paid || 0), 0);
-    const preorders = result.filter((s) => s.delivery_status === 'preorder').length;
+    const preorders = result.filter((s) => s.delivery_status === "preorder").length;
 
     setTotalSales(total);
     setTotalPaid(paid);
     setTotalPending(total - paid);
     setPreorderCount(preorders);
 
-    // Calculate specific product quantities based on currently filtered results
     let totalPieces = 0;
     let totalCrates = 0;
 
-    result.forEach(sale => {
+    result.forEach((sale) => {
       const qty = Number(sale.quantity || 0);
-      const unit = sale.unit?.toLowerCase() || '';
+      const unit = sale.unit?.toLowerCase() || "";
 
-      if (unit.includes('piece')) {
+      if (unit.includes("piece")) {
         totalPieces += qty;
-      } else if (unit.includes('crate')) {
+      } else if (unit.includes("crate")) {
         totalCrates += qty;
       } else {
-        // If unit is unknown or missing, try to infer or just add as pieces for now
         totalPieces += qty;
       }
     });
 
-    // Normalize pieces to crates (assuming 30 pieces = 1 crate based on other parts of app)
     if (totalPieces >= 30) {
       totalCrates += Math.floor(totalPieces / 30);
       totalPieces = totalPieces % 30;
     }
 
-    // Always show if there are any results matching the filter
     setProductQuantityStats({
       crates: totalCrates,
       pieces: totalPieces,
-      show: result.length > 0
+      show: result.length > 0,
     });
-
-  }, [sales, deliveryFilter, date, selectedProduct]);
+  }, [sales, deliveryFilter, date, selectedProduct, searchQuery]);
 
   const { currentPage, totalPages, paginatedRange, goToPage, getPageNumbers } = usePagination({
     totalItems: filteredSales.length,
@@ -144,11 +158,11 @@ const SalesTab = () => {
 
   const getPaymentBadge = (status: string, amountPaid: number, totalAmount: number) => {
     switch (status) {
-      case 'paid':
-        return <Badge className="bg-primary/10 text-primary hover:bg-primary/20">Paid</Badge>;
-      case 'partial':
+      case "paid":
+        return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 border-0">Paid</Badge>;
+      case "partial":
         return (
-          <Badge className="bg-accent text-accent-foreground hover:bg-accent/80">
+          <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-0">
             Partial (₦{Number(totalAmount - amountPaid).toLocaleString()} left)
           </Badge>
         );
@@ -165,7 +179,7 @@ const SalesTab = () => {
   const handleMarkDelivered = async (saleId: string) => {
     const { error } = await supabase
       .from("sales_records")
-      .update({ delivery_status: 'delivered' })
+      .update({ delivery_status: "delivered" })
       .eq("id", saleId);
 
     if (error) {
@@ -177,58 +191,175 @@ const SalesTab = () => {
   };
 
   const getDeliveryBadge = (status: string) => {
-    if (status === 'preorder') {
-      return <Badge className="bg-accent text-accent-foreground hover:bg-accent/80"><Package className="h-3 w-3 mr-1" />Preorder</Badge>;
+    if (status === "preorder") {
+      return (
+        <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 border-0">
+          <Package className="h-3 w-3 mr-1" />
+          Preorder
+        </Badge>
+      );
     }
-    return <Badge className="bg-primary/10 text-primary hover:bg-primary/20"><Truck className="h-3 w-3 mr-1" />Delivered</Badge>;
+    return (
+      <Badge className="bg-primary/10 text-primary hover:bg-primary/20 border-0">
+        <Truck className="h-3 w-3 mr-1" />
+        Delivered
+      </Badge>
+    );
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div className="space-y-5">
+      {/* Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-foreground">Sales Records</h2>
-          <p className="text-muted-foreground">Track all sales transactions ({filteredSales.length} filtered)</p>
+          <h2 className="text-2xl font-semibold tracking-tight text-primary">Sales</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Track produce sales, payments, and deliveries ({filteredSales.length} records).
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <AddSalesDialog onSuccess={fetchData} />
+          <BulkSalesDialog onSuccess={fetchData} />
+          <Button onClick={() => navigate("/analytics")} variant="outline" size="sm" className="rounded-xl h-9">
+            <BarChart3 className="h-4 w-4 mr-1.5" />
+            Analytics
+          </Button>
+        </div>
+      </div>
+
+      {/* 2x2 / 4-Col Modern Metric Boxes */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Total Sales</span>
+            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+              <DollarSign className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-lg sm:text-2xl font-bold tracking-tight">₦{totalSales.toLocaleString()}</p>
+          <p className="text-[11px] text-muted-foreground">{filteredSales.length} transactions</p>
+        </div>
+
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Total Paid</span>
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-lg sm:text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+            ₦{totalPaid.toLocaleString()}
+          </p>
+          <p className="text-[11px] text-muted-foreground">Received payments</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setPendingDialogOpen(true)}
+          className="text-left rounded-[22px] bg-muted/50 dark:bg-card border border-border hover:border-primary/50 p-4 space-y-2 transition"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Pending</span>
+            <div className="w-8 h-8 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center">
+              <Eye className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-lg sm:text-2xl font-bold tracking-tight text-destructive">
+            ₦{totalPending.toLocaleString()}
+          </p>
+          <p className="text-[11px] text-muted-foreground">Tap to view unpaid</p>
+        </button>
+
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Pending Pickup</span>
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <Clock className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-lg sm:text-2xl font-bold tracking-tight">{preorderCount}</p>
+          <p className="text-[11px] text-muted-foreground">Preorders awaiting delivery</p>
+        </div>
+      </div>
+
+      {/* Dynamic Quantity Calculator Banner */}
+      {productQuantityStats.show && (
+        <div className="rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
+              <Package className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                Volume Sold {selectedProduct !== "all" ? `(${selectedProduct})` : "(Filtered)"}
+              </p>
+              <p className="text-sm sm:text-base font-bold text-foreground">
+                {productQuantityStats.crates} Crates
+                {productQuantityStats.pieces > 0 ? `, ${productQuantityStats.pieces} Pieces` : ""}
+              </p>
+            </div>
+          </div>
+          {date?.from && (
+            <span className="text-xs text-muted-foreground">
+              {format(date.from, "MMM dd")} – {date.to ? format(date.to, "MMM dd, yyyy") : format(date.from, "MMM dd, yyyy")}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Search & Filters */}
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+        <div className="w-full lg:flex-1 flex items-center gap-2.5 h-11 rounded-[13px] bg-muted/70 px-3 border border-transparent focus-within:border-primary/40 transition">
+          <Search className="w-4 h-4 text-muted-foreground shrink-0" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by product, buyer or staff..."
+            className="w-full bg-transparent text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none"
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {availableProducts.length > 0 && (
             <Select value={selectedProduct} onValueChange={setSelectedProduct}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-[150px] h-9 rounded-full text-xs bg-muted/70 border-0">
                 <SelectValue placeholder="All Products" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Products</SelectItem>
-                {availableProducts.map(p => (
-                  <SelectItem key={p} value={p}>{p}</SelectItem>
+                {availableProducts.map((p) => (
+                  <SelectItem key={p} value={p}>
+                    {p}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <Popover>
               <PopoverTrigger asChild>
                 <Button
                   id="date"
-                  variant={"outline"}
+                  variant="outline"
                   className={cn(
-                    "w-[260px] justify-start text-left font-normal",
+                    "h-9 rounded-full text-xs justify-start text-left font-normal bg-muted/70 border-0",
                     !date && "text-muted-foreground"
                   )}
                 >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  <CalendarIcon className="mr-1.5 h-3.5 w-3.5" />
                   {date?.from ? (
                     date.to ? (
                       <>
-                        {format(date.from, "LLL dd, y")} -{" "}
-                        {format(date.to, "LLL dd, y")}
+                        {format(date.from, "LLL dd")} - {format(date.to, "LLL dd, y")}
                       </>
                     ) : (
                       format(date.from, "LLL dd, y")
                     )
                   ) : (
-                    <span>Filter by date range</span>
+                    <span>Date range</span>
                   )}
                 </Button>
               </PopoverTrigger>
@@ -245,201 +376,150 @@ const SalesTab = () => {
             </Popover>
 
             {date?.from && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setDate(undefined)}
-                title="Clear date filter"
-              >
-                <X className="h-4 w-4" />
+              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => setDate(undefined)} title="Clear date filter">
+                <X className="h-3.5 w-3.5" />
               </Button>
             )}
           </div>
 
-          <div className="w-[180px]">
-            <AddSalesDialog onSuccess={fetchData} />
+          <div className="flex items-center gap-1.5">
+            {(
+              [
+                { id: "all", label: "All" },
+                { id: "preorder", label: "Preorders" },
+                { id: "delivered", label: "Delivered" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setDeliveryFilter(tab.id)}
+                className={`h-9 px-3.5 rounded-full text-xs font-medium transition ${
+                  deliveryFilter === tab.id
+                    ? "bg-foreground text-background"
+                    : "bg-muted text-foreground hover:bg-muted/80"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
-          <div className="w-[180px]">
-            <BulkSalesDialog onSuccess={fetchData} />
-          </div>
-
-          <Button onClick={() => navigate("/analytics")} variant="outline">
-            <BarChart3 className="h-4 w-4 mr-2" />
-            View Analytics
-          </Button>
         </div>
       </div>
 
-      {/* Dynamic Quantity Calculator Card */}
-      {productQuantityStats.show && (
-        <Card className="bg-primary/5 border-primary/20">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg font-bold text-primary flex items-center gap-2">
-              <Package className="h-5 w-5" />
-              Quantity Calculator ({selectedProduct})
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl font-bold text-foreground">
-              {productQuantityStats.crates} Crates {productQuantityStats.pieces > 0 && `, ${productQuantityStats.pieces} Pieces`}
-            </div>
-            <p className="text-sm text-muted-foreground mt-1">
-              Total {selectedProduct} sold between {date?.from ? format(date.from, "MMM dd") : ""} and {date?.to ? format(date.to, "MMM dd, yyyy") : date?.from ? format(date.from, "MMM dd, yyyy") : ""}
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">₦{totalSales.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">from {filteredSales.length} transactions</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-primary">₦{totalPaid.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">received payments</p>
-          </CardContent>
-        </Card>
-
-        <Card className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => setPendingDialogOpen(true)}>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center justify-between">
-              Pending Payments
-              <Eye className="h-4 w-4 text-muted-foreground" />
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-destructive">₦{totalPending.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">Click to view details</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Pending Pickup</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-accent-foreground">{preorderCount}</div>
-            <p className="text-xs text-muted-foreground mt-1">preorders awaiting delivery</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>Sales History</CardTitle>
-            <CardDescription>Showing {paginatedSales.length} of {filteredSales.length} records</CardDescription>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant={deliveryFilter === 'all' ? 'default' : 'outline'}
-              onClick={() => setDeliveryFilter('all')}
-            >
-              All
-            </Button>
-            <Button
-              size="sm"
-              variant={deliveryFilter === 'preorder' ? 'default' : 'outline'}
-              onClick={() => setDeliveryFilter('preorder')}
-            >
-              <Package className="h-3 w-3 mr-1" />
-              Preorders
-            </Button>
-            <Button
-              size="sm"
-              variant={deliveryFilter === 'delivered' ? 'default' : 'outline'}
-              onClick={() => setDeliveryFilter('delivered')}
-            >
-              <Truck className="h-3 w-3 mr-1" />
-              Delivered
-            </Button>
-          </div>
+      {/* Sales History: Mobile Cards + Desktop Table */}
+      <Card className="rounded-[24px] overflow-hidden">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Sales History</CardTitle>
+          <CardDescription className="text-xs">
+            Showing {paginatedSales.length} of {filteredSales.length} records
+          </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Product</TableHead>
-                <TableHead>Quantity</TableHead>
-                <TableHead>Unit Price</TableHead>
-                <TableHead>Total</TableHead>
-                <TableHead>Payment Status</TableHead>
-                <TableHead>Delivery Status</TableHead>
-                <TableHead>Buyer</TableHead>
-                <TableHead>Recorded By</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginatedSales.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={10} className="text-center text-muted-foreground">
-                    No sales records found
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginatedSales.map((record) => (
-                  <TableRow key={record.id}>
-                    <TableCell>{format(new Date(record.date), "MMM dd, yyyy")}</TableCell>
-                    <TableCell>
-                      <div>
-                        <p className="font-medium">{record.product_name}</p>
-                        <p className="text-xs text-muted-foreground">{record.product_type}</p>
+        <CardContent className="space-y-4">
+          {paginatedSales.length === 0 ? (
+            <div className="py-10 text-center text-sm text-muted-foreground">No sales records found</div>
+          ) : (
+            <>
+              {/* Mobile Card List */}
+              <div className="space-y-3 md:hidden">
+                {paginatedSales.map((record) => (
+                  <div
+                    key={record.id}
+                    className="rounded-2xl bg-muted/40 border border-border/70 p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold truncate">{record.product_name}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {format(new Date(record.date), "MMM dd, yyyy")} • {record.quantity} {record.unit}
+                        </p>
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      {record.quantity} {record.unit}
-                    </TableCell>
-                    <TableCell>₦{Number(record.price_per_unit).toLocaleString()}</TableCell>
-                    <TableCell className="font-medium">₦{Number(record.total_amount).toLocaleString()}</TableCell>
-                    <TableCell>
-                      {getPaymentBadge(record.payment_status, record.amount_paid, record.total_amount)}
-                    </TableCell>
-                    <TableCell>
-                      {getDeliveryBadge(record.delivery_status)}
-                    </TableCell>
-                    <TableCell>{record.customers?.name || record.buyer_name || "-"}</TableCell>
-                    <TableCell>{record.profiles?.name || "Unknown"}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleUpdatePayment(record)}
-                          title="Update payment"
-                        >
-                          <CreditCard className="h-4 w-4" />
+                      <p className="text-sm font-bold text-foreground shrink-0">
+                        ₦{Number(record.total_amount).toLocaleString()}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {getPaymentBadge(record.payment_status, record.amount_paid, record.total_amount)}
+                        {getDeliveryBadge(record.delivery_status)}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Button size="sm" variant="outline" className="h-7 px-2.5 text-[11px] rounded-full" onClick={() => handleUpdatePayment(record)}>
+                          <CreditCard className="h-3 w-3 mr-1" />
+                          Pay
                         </Button>
-                        {record.delivery_status === 'preorder' && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleMarkDelivered(record.id)}
-                            title="Mark as delivered"
-                          >
-                            <Truck className="h-4 w-4" />
+                        {record.delivery_status === "preorder" && (
+                          <Button size="sm" variant="outline" className="h-7 px-2.5 text-[11px] rounded-full" onClick={() => handleMarkDelivered(record.id)}>
+                            <Truck className="h-3 w-3 mr-1" />
+                            Deliver
                           </Button>
                         )}
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                    </div>
+
+                    <p className="text-[11px] text-muted-foreground truncate">
+                      Buyer: {record.customers?.name || record.buyer_name || "-"} • By: {record.profiles?.name || "Unknown"}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Product</TableHead>
+                      <TableHead>Quantity</TableHead>
+                      <TableHead>Unit Price</TableHead>
+                      <TableHead>Total</TableHead>
+                      <TableHead>Payment Status</TableHead>
+                      <TableHead>Delivery Status</TableHead>
+                      <TableHead>Buyer</TableHead>
+                      <TableHead>Recorded By</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedSales.map((record) => (
+                      <TableRow key={record.id}>
+                        <TableCell>{format(new Date(record.date), "MMM dd, yyyy")}</TableCell>
+                        <TableCell>
+                          <div>
+                            <p className="font-medium">{record.product_name}</p>
+                            <p className="text-xs text-muted-foreground">{record.product_type}</p>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {record.quantity} {record.unit}
+                        </TableCell>
+                        <TableCell>₦{Number(record.price_per_unit).toLocaleString()}</TableCell>
+                        <TableCell className="font-medium">₦{Number(record.total_amount).toLocaleString()}</TableCell>
+                        <TableCell>{getPaymentBadge(record.payment_status, record.amount_paid, record.total_amount)}</TableCell>
+                        <TableCell>{getDeliveryBadge(record.delivery_status)}</TableCell>
+                        <TableCell>{record.customers?.name || record.buyer_name || "-"}</TableCell>
+                        <TableCell>{record.profiles?.name || "Unknown"}</TableCell>
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Button size="sm" variant="ghost" onClick={() => handleUpdatePayment(record)} title="Update payment">
+                              <CreditCard className="h-4 w-4" />
+                            </Button>
+                            {record.delivery_status === "preorder" && (
+                              <Button size="sm" variant="ghost" onClick={() => handleMarkDelivered(record.id)} title="Mark as delivered">
+                                <Truck className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
+          )}
 
           <PaginationControls
             currentPage={currentPage}
@@ -450,12 +530,7 @@ const SalesTab = () => {
         </CardContent>
       </Card>
 
-      <UpdatePaymentDialog
-        open={paymentDialogOpen}
-        onOpenChange={setPaymentDialogOpen}
-        sale={selectedSale}
-        onSuccess={fetchData}
-      />
+      <UpdatePaymentDialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen} sale={selectedSale} onSuccess={fetchData} />
 
       <PendingPaymentsDialog
         open={pendingDialogOpen}

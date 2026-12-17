@@ -146,36 +146,60 @@ const AdminDashboard = ({ user }: AdminDashboardProps) => {
         <AdminSidebar activeTab={activeTab} onChange={setActiveTab} />
 
         <SidebarInset className="flex-1 min-w-0">
-          <header className="border-b border-border/40 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 sticky top-0 z-10 shadow-sm">
-            <div className="px-3 sm:px-6 py-3">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2 min-w-0">
-                  <SidebarTrigger />
-                  <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-sm shrink-0">
-                    <Sprout className="h-5 w-5 text-primary-foreground" />
-                  </div>
-                  <div className="min-w-0">
-                    <h1 className="text-sm sm:text-base font-bold text-foreground truncate">{TAB_TITLES[activeTab]}</h1>
-                    <p className="text-[11px] text-muted-foreground truncate">
-                      Admin • {currentBranch?.name || "All Branches"}
-                    </p>
-                  </div>
+          <header className="border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 sticky top-0 z-20">
+            <div className="px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <SidebarTrigger className="shrink-0" />
+                <div className="h-9 w-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-xs shrink-0">
+                  <Sprout className="h-4 w-4" />
                 </div>
-                <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+                <div className="min-w-0">
+                  <h1 className="text-sm sm:text-base font-semibold text-foreground truncate leading-tight">
+                    {TAB_TITLES[activeTab]}
+                  </h1>
+                  <p className="text-[11px] text-muted-foreground truncate leading-tight">
+                    {currentBranch?.name || "All Branches"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div className="max-w-[130px] sm:max-w-none">
                   <BranchSelector />
-                  <Button variant="ghost" size="sm" onClick={() => navigate("/farm-summary")}>
-                    <BarChart3 className="h-4 w-4 sm:mr-1" />
-                    <span className="hidden md:inline">Summary</span>
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => navigate("/profile")}>
-                    <UserCircle className="h-4 w-4 sm:mr-1" />
-                    <span className="hidden md:inline">Profile</span>
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={handleSignOut}>
-                    <LogOut className="h-4 w-4 sm:mr-1" />
-                    <span className="hidden md:inline">Sign Out</span>
-                  </Button>
                 </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full sm:w-auto sm:px-2.5 sm:rounded-lg"
+                  onClick={() => navigate("/farm-summary")}
+                  title="Farm Summary"
+                  aria-label="Farm Summary"
+                >
+                  <BarChart3 className="h-4 w-4 sm:mr-1" />
+                  <span className="hidden md:inline text-xs">Summary</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full sm:w-auto sm:px-2.5 sm:rounded-lg"
+                  onClick={() => navigate("/profile")}
+                  title="Profile"
+                  aria-label="Profile"
+                >
+                  <UserCircle className="h-4 w-4 sm:mr-1" />
+                  <span className="hidden md:inline text-xs">Profile</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full sm:w-auto sm:px-2.5 sm:rounded-lg sm:border sm:border-border"
+                  onClick={handleSignOut}
+                  title="Sign Out"
+                  aria-label="Sign Out"
+                >
+                  <LogOut className="h-4 w-4 sm:mr-1" />
+                  <span className="hidden md:inline text-xs">Sign Out</span>
+                </Button>
               </div>
             </div>
           </header>

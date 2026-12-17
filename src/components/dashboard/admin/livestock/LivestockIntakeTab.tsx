@@ -226,7 +226,7 @@ const LivestockIntakeTab = () => {
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+        <div className="flex items-center gap-2 flex-wrap">
           {(
             [
               { id: "all", label: "All", count: counts.all, dotClass: "bg-primary text-primary-foreground" },
@@ -255,22 +255,21 @@ const LivestockIntakeTab = () => {
               </button>
             );
           })}
-        </div>
-      </div>
 
-      {/* Species quick filter */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-        {["all", "chicken", "pig", "goat", "cattle", "other"].map((s) => (
-          <Button
-            key={s}
-            size="sm"
-            variant={speciesFilter === s ? "default" : "outline"}
-            onClick={() => setSpeciesFilter(s)}
-            className="capitalize text-xs h-7 rounded-full px-3 shrink-0"
+          <select
+            aria-label="Filter by species"
+            value={speciesFilter}
+            onChange={(e) => setSpeciesFilter(e.target.value)}
+            className="h-9 rounded-full bg-muted px-3 text-xs font-medium text-foreground border border-transparent focus:border-primary/40 focus:outline-none capitalize"
           >
-            {s === "all" ? "All Species" : `${SPECIES_ICONS[s] || ""} ${s}`}
-          </Button>
-        ))}
+            <option value="all">All Species</option>
+            <option value="chicken">🐔 Chicken</option>
+            <option value="pig">🐷 Pig</option>
+            <option value="goat">🐐 Goat</option>
+            <option value="cattle">🐄 Cattle</option>
+            <option value="other">🐾 Other</option>
+          </select>
+        </div>
       </div>
 
       {/* Batch Cards or Empty State */}
