@@ -220,14 +220,14 @@ const ProductionTab = () => {
       </div>
 
       {/* Production History: Mobile Cards + Desktop Table */}
-      <Card className="rounded-[24px] overflow-hidden">
-        <CardHeader className="pb-3">
+      <Card className="rounded-[22px] overflow-hidden">
+        <CardHeader className="px-3.5 sm:px-6 pt-4 pb-3">
           <CardTitle className="text-base">Production History</CardTitle>
           <CardDescription className="text-xs">
             Showing {paginatedProduction.length} of {filteredProduction.length} records
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="px-3 sm:px-6 pb-4 space-y-3">
           {paginatedProduction.length === 0 ? (
             <div className="py-10 text-center text-sm text-muted-foreground">No production records yet</div>
           ) : (

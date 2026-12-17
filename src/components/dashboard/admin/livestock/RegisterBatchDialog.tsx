@@ -278,267 +278,323 @@ const RegisterBatchDialog = ({ open, onOpenChange, onSuccess, branchId, batch }:
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{batch ? "Edit Livestock Batch" : "Register New Livestock Batch"}</DialogTitle>
+      <DialogContent className="max-w-xl p-0 gap-0 rounded-[24px] overflow-hidden">
+        <DialogHeader className="px-5 py-4 border-b bg-muted/30">
+          <DialogTitle className="text-lg font-semibold">
+            {batch ? "Edit Livestock Batch" : "Register New Batch"}
+          </DialogTitle>
+          <p className="text-xs text-muted-foreground">
+            {batch ? "Update flock or livestock intake details." : "Set up a new livestock group, stock count, and budget."}
+          </p>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="batch-name">Batch name *</Label>
-            <Input
-              id="batch-name"
-              value={batchName}
-              onChange={(e) => setBatchName(e.target.value)}
-              placeholder="e.g. January Layer Flock"
-              maxLength={120}
-              required
-            />
-            <p className="text-xs text-muted-foreground">Use a name that makes this intake easy to recognize.</p>
-          </div>
 
-          {/* Stock availability */}
-          <div className="border rounded-lg p-3 bg-muted/40 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <Label className="text-sm">📦 Is the stock already on-hand?</Label>
-                <p className="text-xs text-muted-foreground">
-                  Turn off if stock hasn't arrived yet — age won't count until you confirm arrival.
-                </p>
-              </div>
-              <Switch
-                checked={availabilityStatus === "available"}
-                onCheckedChange={(v) => setAvailabilityStatus(v ? "available" : "pending")}
-              />
-            </div>
-            {availabilityStatus === "pending" && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-                <div>
-                  <Label className="text-xs">Expected Source</Label>
-                  <Input value={expectedSource} onChange={(e) => setExpectedSource(e.target.value)} placeholder="Supplier / farm" />
-                </div>
-                <div>
-                  <Label className="text-xs">Expected Cost / Unit (₦)</Label>
-                  <Input type="number" min={0} value={expectedCost} onChange={(e) => setExpectedCost(e.target.value)} placeholder="0" />
-                </div>
-                <div>
-                  <Label className="text-xs">Expected Arrival</Label>
-                  <Input type="date" value={expectedArrival} onChange={(e) => setExpectedArrival(e.target.value)} />
-                </div>
-                <p className="col-span-full text-xs text-muted-foreground">
-                  Batch will be marked <Badge variant="secondary" className="mx-1">Pending</Badge> until you or the partner toggle it available. Fields can be updated later.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Species */}
-          <div className="space-y-2">
-            <Label>Species *</Label>
-            <Select value={species} onValueChange={(v) => { setSpecies(v); setSpeciesType(""); setStage(""); }}>
-              <SelectTrigger><SelectValue placeholder="Select species" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="chicken">🐔 Chicken</SelectItem>
-                <SelectItem value="pig">🐷 Pig</SelectItem>
-                <SelectItem value="goat">🐐 Goat</SelectItem>
-                <SelectItem value="cattle">🐄 Cattle</SelectItem>
-                <SelectItem value="other">🐾 Other</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Type (if applicable) */}
-          {types.length > 0 && (
-            <div className="space-y-2">
-              <Label>Type *</Label>
-              <Select value={speciesType} onValueChange={(v) => { setSpeciesType(v); setStage(""); }}>
-                <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                <SelectContent>
-                  {types.map((t) => (
-                    <SelectItem key={t} value={t} className="capitalize">
-                      {t.replace(/_/g, " ")}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {/* Stage */}
-          {stages.length > 0 && (species === "chicken" ? speciesType : true) && (
-            <div className="space-y-2">
-              <Label>Stage *</Label>
-              <Select value={stage} onValueChange={setStage}>
-                <SelectTrigger><SelectValue placeholder="Select stage" /></SelectTrigger>
-                <SelectContent>
-                  {stages.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {STAGE_LABELS[s] || s.replace(/_/g, " ")}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {/* Age (conditional) */}
-          {needsAge && (
-            <div className="space-y-2">
-              <Label>Age (weeks) *</Label>
-              <Input
-                type="number"
-                min={0}
-                value={ageWeeks}
-                onChange={(e) => setAgeWeeks(parseInt(e.target.value) || 0)}
-                placeholder="Age in weeks"
-              />
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-4">
-            {/* Quantity — Initial (or Expected when pending) */}
-            <div className="space-y-2">
-              <Label>{availabilityStatus === "pending" ? "Expected Quantity *" : "Initial Quantity *"}</Label>
-              <Input
-                type="number"
-                min={1}
-                value={quantity || ""}
-                onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
-                placeholder="Number of animals"
-                required
-              />
-            </div>
-
-            {/* Current Quantity — only when available */}
-            {batch && availabilityStatus === "available" && (
-              <div className="space-y-2">
-                <Label>Current Quantity *</Label>
+        <form onSubmit={handleSubmit} className="flex flex-col">
+          <div className="px-5 py-4 space-y-4 max-h-[68vh] overflow-y-auto">
+            {/* 1. Identity & Species */}
+            <div className="rounded-2xl border bg-card p-4 space-y-3.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">1. Identity &amp; Species</p>
+              <div className="space-y-1.5">
+                <Label htmlFor="batch-name" className="text-xs font-medium">Batch Name *</Label>
                 <Input
-                  type="number"
-                  min={0}
-                  value={currentQuantity}
-                  onChange={(e) => setCurrentQuantity(parseInt(e.target.value) || 0)}
-                  placeholder="Current number"
+                  id="batch-name"
+                  value={batchName}
+                  onChange={(e) => setBatchName(e.target.value)}
+                  placeholder="e.g. January Layer Flock"
+                  maxLength={120}
                   required
+                  className="rounded-xl h-10"
                 />
               </div>
-            )}
-          </div>
 
-          {/* Source / Cost / Budget — HIDDEN when pending (expected fields already captured above) */}
-          {availabilityStatus === "available" ? (
-            <>
-              <div className="space-y-2">
-                <Label>Source *</Label>
-                {species !== "chicken" && species ? (
-                  <Select value={source} onValueChange={setSource}>
-                    <SelectTrigger><SelectValue placeholder="Select source" /></SelectTrigger>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Species *</Label>
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  {[
+                    { value: "chicken", label: "Chicken", emoji: "🐔" },
+                    { value: "pig", label: "Pig", emoji: "🐷" },
+                    { value: "goat", label: "Goat", emoji: "🐐" },
+                    { value: "cattle", label: "Cattle", emoji: "🐄" },
+                    { value: "other", label: "Other", emoji: "🐾" },
+                  ].map((item) => {
+                    const active = species === item.value;
+                    return (
+                      <button
+                        key={item.value}
+                        type="button"
+                        onClick={() => {
+                          setSpecies(item.value);
+                          setSpeciesType("");
+                          setStage("");
+                        }}
+                        className={`h-16 rounded-2xl border flex flex-col items-center justify-center gap-1 text-xs font-medium transition ${
+                          active
+                            ? "border-primary bg-primary/10 text-primary shadow-xs"
+                            : "border-border bg-muted/40 text-foreground hover:bg-muted/70"
+                        }`}
+                      >
+                        <span className="text-lg leading-none">{item.emoji}</span>
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {(types.length > 0 || (stages.length > 0 && (species === "chicken" ? speciesType : true))) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {types.length > 0 && (
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium">Type *</Label>
+                      <Select value={speciesType} onValueChange={(v) => { setSpeciesType(v); setStage(""); }}>
+                        <SelectTrigger className="rounded-xl h-10"><SelectValue placeholder="Select type" /></SelectTrigger>
+                        <SelectContent>
+                          {types.map((t) => (
+                            <SelectItem key={t} value={t} className="capitalize">
+                              {t.replace(/_/g, " ")}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  {stages.length > 0 && (species === "chicken" ? speciesType : true) && (
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium">Stage *</Label>
+                      <Select value={stage} onValueChange={setStage}>
+                        <SelectTrigger className="rounded-xl h-10"><SelectValue placeholder="Select stage" /></SelectTrigger>
+                        <SelectContent>
+                          {stages.map((s) => (
+                            <SelectItem key={s} value={s}>
+                              {STAGE_LABELS[s] || s.replace(/_/g, " ")}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* 2. Stock & Availability */}
+            <div className="rounded-2xl border bg-muted/30 p-4 space-y-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <Label className="text-sm font-semibold">📦 Stock already on-hand?</Label>
+                  <p className="text-[11px] text-muted-foreground">
+                    Turn off if awaiting arrival — age won&apos;t count until confirmed.
+                  </p>
+                </div>
+                <Switch
+                  checked={availabilityStatus === "available"}
+                  onCheckedChange={(v) => setAvailabilityStatus(v ? "available" : "pending")}
+                />
+              </div>
+
+              {availabilityStatus === "pending" && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                  <div className="space-y-1">
+                    <Label className="text-[11px]">Expected Source</Label>
+                    <Input className="rounded-xl h-9" value={expectedSource} onChange={(e) => setExpectedSource(e.target.value)} placeholder="Supplier / farm" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px]">Est. Cost / Unit (₦)</Label>
+                    <Input className="rounded-xl h-9" type="number" min={0} value={expectedCost} onChange={(e) => setExpectedCost(e.target.value)} placeholder="0" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px]">Expected Arrival</Label>
+                    <Input className="rounded-xl h-9" type="date" value={expectedArrival} onChange={(e) => setExpectedArrival(e.target.value)} />
+                  </div>
+                  <p className="col-span-full text-[11px] text-muted-foreground">
+                    Marked <Badge variant="secondary" className="mx-1 text-[10px]">Pending</Badge> until you or the partner confirm arrival.
+                  </p>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">
+                    {availabilityStatus === "pending" ? "Expected Qty *" : "Initial Qty *"}
+                  </Label>
+                  <Input
+                    className="rounded-xl h-10"
+                    type="number"
+                    min={1}
+                    value={quantity || ""}
+                    onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
+                    placeholder="e.g. 500"
+                    required
+                  />
+                </div>
+
+                {batch && availabilityStatus === "available" && (
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium">Current Qty *</Label>
+                    <Input
+                      className="rounded-xl h-10"
+                      type="number"
+                      min={0}
+                      value={currentQuantity}
+                      onChange={(e) => setCurrentQuantity(parseInt(e.target.value) || 0)}
+                      placeholder="Current"
+                      required
+                    />
+                  </div>
+                )}
+
+                {needsAge && (
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium">Age (weeks) *</Label>
+                    <Input
+                      className="rounded-xl h-10"
+                      type="number"
+                      min={0}
+                      value={ageWeeks}
+                      onChange={(e) => setAgeWeeks(parseInt(e.target.value) || 0)}
+                      placeholder="Weeks"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 3. Source, Cost & Budget */}
+            <div className="rounded-2xl border bg-card p-4 space-y-3.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">3. Cost &amp; Budget</p>
+              {availabilityStatus === "available" ? (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium">Source *</Label>
+                      {species !== "chicken" && species ? (
+                        <Select value={source} onValueChange={setSource}>
+                          <SelectTrigger className="rounded-xl h-10"><SelectValue placeholder="Select source" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="bought">🏪 Bought from Outside</SelectItem>
+                            <SelectItem value="born_on_farm">🐣 Gave Birth To (On Farm)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Input className="rounded-xl h-10" value={source} onChange={(e) => setSource(e.target.value)} placeholder="Hatchery or supplier" />
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium">Cost per Unit (₦)</Label>
+                      <Input
+                        className="rounded-xl h-10"
+                        type="number"
+                        min={0}
+                        value={costPerUnit || ""}
+                        onChange={(e) => setCostPerUnit(parseFloat(e.target.value) || 0)}
+                        placeholder="0"
+                      />
+                      {quantity > 0 && costPerUnit > 0 && (
+                        <p className="text-[11px] font-medium text-primary">
+                          Total intake: ₦{(quantity * costPerUnit).toLocaleString()}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium">Batch Budget (₦)</Label>
+                      <Input className="rounded-xl h-10" type="number" min={0} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="Total budget" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium">Admin Contribution (₦)</Label>
+                      <Input className="rounded-xl h-10" type="number" min={0} value={adminContribution} onChange={(e) => setAdminContribution(e.target.value)} placeholder="0" />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Expenses on this batch reduce the budget. Partner adds their contribution on acceptance.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium">Projected Budget (₦)</Label>
+                      <Input className="rounded-xl h-10" type="number" min={0} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="Estimated budget" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium">Admin Contribution (₦)</Label>
+                      <Input className="rounded-xl h-10" type="number" min={0} value={adminContribution} onChange={(e) => setAdminContribution(e.target.value)} placeholder="0" />
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-2.5 text-[11px] text-amber-800 dark:text-amber-300">
+                    Source, actual cost/unit and current quantity stay hidden until stock arrives.
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* 4. Partner & Notes */}
+            <div className="rounded-2xl border bg-primary/5 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <Label className="text-sm font-semibold">🤝 Investment partner?</Label>
+                  <p className="text-[11px] text-muted-foreground">
+                    {existingPartnerLink ? "Edit or remove this batch's partner link" : "Link this batch to a partner"}
+                  </p>
+                </div>
+                <Switch checked={hasPartner} onCheckedChange={setHasPartner} />
+              </div>
+              {hasPartner && (
+                <div className="space-y-2.5 pt-1">
+                  <Select value={partnerId} onValueChange={setPartnerId}>
+                    <SelectTrigger className="rounded-xl h-10 bg-background"><SelectValue placeholder="Select partner" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="bought">🏪 Bought from Outside</SelectItem>
-                      <SelectItem value="born_on_farm">🐣 Gave Birth To (On Farm)</SelectItem>
+                      {partners.length === 0 ? (
+                        <div className="px-2 py-3 text-xs text-muted-foreground">No partners yet. Create one in the Partners tab.</div>
+                      ) : partners.map((p: any) => (
+                        <SelectItem key={p.id} value={p.id}>{p.profiles?.name} • {p.profiles?.email}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
-                ) : (
-                  <Input value={source} onChange={(e) => setSource(e.target.value)} placeholder="Where acquired from" />
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label>Cost per Unit (₦)</Label>
-                <Input type="number" min={0} value={costPerUnit || ""} onChange={(e) => setCostPerUnit(parseFloat(e.target.value) || 0)} placeholder="0" />
-                {quantity > 0 && costPerUnit > 0 && (
-                  <p className="text-xs text-muted-foreground">Total: ₦{(quantity * costPerUnit).toLocaleString()}</p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label>Batch Budget (₦)</Label>
-                  <Input type="number" min={0} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="Total budget" />
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <Label className="text-[11px]">Ownership %</Label>
+                      <Input className="rounded-xl h-9 bg-background" type="number" value={partnerShare} onChange={e => setPartnerShare(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label className="text-[11px]">Profit Share %</Label>
+                      <Input className="rounded-xl h-9 bg-background" type="number" value={partnerProfitShare} onChange={e => setPartnerProfitShare(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label className="text-[11px]">Investment (₦)</Label>
+                      <Input className="rounded-xl h-9 bg-background" type="number" value={partnerInvestment} onChange={e => setPartnerInvestment(e.target.value)} />
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label>Admin Contribution (₦)</Label>
-                  <Input type="number" min={0} value={adminContribution} onChange={(e) => setAdminContribution(e.target.value)} placeholder="Amount admin puts in" />
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">Expenses on this batch reduce the budget. Partner will add their own contribution on acceptance.</p>
-            </>
-          ) : (
-            <>
-              {/* Projected budget & admin contribution still captured while pending */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label>Projected Budget (₦)</Label>
-                  <Input type="number" min={0} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="Estimated total budget" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Admin Contribution (₦)</Label>
-                  <Input type="number" min={0} value={adminContribution} onChange={(e) => setAdminContribution(e.target.value)} placeholder="Amount admin will put in" />
-                </div>
-              </div>
-              <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-2 text-xs text-amber-800 dark:text-amber-300">
-                Source, actual cost/unit and current quantity are hidden until stock arrives. When you (or the partner) mark this batch as available, we'll prefill those from the expected values — you can confirm or adjust then.
-              </div>
-            </>
-          )}
-
-          {/* Notes */}
-          <div className="space-y-2">
-            <Label>Notes</Label>
-            <Textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Additional notes about this batch..."
-            />
-          </div>
-
-          {/* Partner toggle — available on both create and edit */}
-          <div className="border rounded-lg p-3 bg-primary/5 space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <Label className="text-sm">🤝 Has investment partner?</Label>
-                <p className="text-xs text-muted-foreground">
-                  {existingPartnerLink ? "Edit or remove this batch's partner link" : "Link this batch to a partner"}
-                </p>
-              </div>
-              <Switch checked={hasPartner} onCheckedChange={setHasPartner} />
+              )}
             </div>
-            {hasPartner && (
-              <div className="space-y-2">
-                <Select value={partnerId} onValueChange={setPartnerId}>
-                  <SelectTrigger><SelectValue placeholder="Select partner" /></SelectTrigger>
-                  <SelectContent>
-                    {partners.length === 0 ? (
-                      <div className="px-2 py-3 text-xs text-muted-foreground">No partners yet. Create one in the Partners tab.</div>
-                    ) : partners.map((p: any) => (
-                      <SelectItem key={p.id} value={p.id}>{p.profiles?.name} • {p.profiles?.email}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <Label className="text-xs">Ownership %</Label>
-                    <Input type="number" value={partnerShare} onChange={e => setPartnerShare(e.target.value)} />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Profit Share %</Label>
-                    <Input type="number" value={partnerProfitShare} onChange={e => setPartnerProfitShare(e.target.value)} />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Investment (₦)</Label>
-                    <Input type="number" value={partnerInvestment} onChange={e => setPartnerInvestment(e.target.value)} />
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Ownership % = share of animals owned. Profit Share % = share of profits the partner receives.
-                </p>
-              </div>
-            )}
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Notes (optional)</Label>
+              <Textarea
+                className="rounded-xl min-h-[72px]"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Additional notes about this batch..."
+              />
+            </div>
           </div>
 
-
-          <Button type="submit" className="w-full" disabled={loading || !isValidBatchName(batchName) || !species || !stage || quantity <= 0}>
-            {loading ? (batch ? "Updating..." : "Registering...") : (batch ? "Update Batch" : "Register Batch")}
-          </Button>
+          <div className="px-5 py-3.5 border-t bg-background flex items-center justify-end gap-2">
+            <Button type="button" variant="outline" className="rounded-xl" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              className="rounded-xl px-6"
+              disabled={loading || !isValidBatchName(batchName) || !species || !stage || quantity <= 0}
+            >
+              {loading ? (batch ? "Updating..." : "Registering...") : (batch ? "Update Batch" : "Register Batch")}
+            </Button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
