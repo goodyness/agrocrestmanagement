@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Plus, Sparkles, CheckCircle, Clock, AlertTriangle, Loader2, DollarSign, Skull, TrendingDown, Handshake, Wallet, Lock, Unlock } from "lucide-react";
+import { ArrowLeft, Plus, Sparkles, CheckCircle, Clock, AlertTriangle, Loader2, DollarSign, Skull, TrendingDown, Handshake, Wallet, Lock, Unlock, Calendar, ClipboardList, Egg, Wheat, Scale, BarChart3, Droplets, FileText, Calculator, QrCode, History, Info, X, MoreHorizontal, Edit2 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import AddCareLogDialog from "./AddCareLogDialog";
@@ -42,6 +42,7 @@ import { getBatchDisplayName } from "@/lib/batchName";
 
 interface Props {
   batch: any;
+  initialTab?: string;
   onBack: () => void;
 }
 
@@ -56,7 +57,7 @@ const CARE_TYPE_COLORS: Record<string, string> = {
   other: "bg-muted-foreground",
 };
 
-const BatchDetailView = ({ batch, onBack }: Props) => {
+const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
   const [careLogs, setCareLogs] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
   const [aiSuggestions, setAiSuggestions] = useState<any>(null);
@@ -252,7 +253,20 @@ const BatchDetailView = ({ batch, onBack }: Props) => {
   }, [expenses, batchData.budget, budgetAlertLevel]);
 
   // Weekly FCR reminder — prompt whenever the last feeding check is 7+ days old
-  const [activeTab, setActiveTab] = useState("schedule");
+  const isLayerChicken = batch.species === "chicken" && batch.species_type === "layer";
+  const pill2Id = isLayerChicken ? "eggs" : "fcr";
+  const [activeTab, setActiveTab] = useState(initialTab || "schedule");
+  const [slot3Tab, setSlot3Tab] = useState(
+    initialTab && initialTab !== "schedule" && initialTab !== pill2Id ? initialTab : "logs"
+  );
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+
+  const navigateDetailTab = (tabId: string) => {
+    if (tabId !== "schedule" && tabId !== pill2Id) {
+      setSlot3Tab(tabId);
+    }
+    setActiveTab(tabId);
+  };
   const [showAdjustCount, setShowAdjustCount] = useState(false);
   const [fcrDue, setFcrDue] = useState(false);
   const [fcrLastDate, setFcrLastDate] = useState<string | null>(null);
@@ -504,24 +518,39 @@ const BatchDetailView = ({ batch, onBack }: Props) => {
         </DialogContent>
       </Dialog>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <Button variant="ghost" size="sm" onClick={onBack}>
-          <ArrowLeft className="h-4 w-4 mr-1" /> Back
-        </Button>
-        <div className="flex-1">
-          <h2 className="text-xl font-bold">
-            {getBatchDisplayName(batchData)}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            <span className="capitalize">{batchData.species_type || batchData.species}</span> • {batchData.current_quantity} animals • {batchData.age_weeks} weeks old • Stage: {batchData.stage?.replace(/_/g, " ")}
-          </p>
+      <div className="rounded-2xl border bg-card p-4 shadow-sm space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full shrink-0 bg-muted/60" onClick={onBack} aria-label="Back">
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-bold truncate">
+                {getBatchDisplayName(batchData)}
+              </h2>
+              <p className="text-xs text-muted-foreground truncate">
+                <span className="capitalize">{batchData.species_type || batchData.species}</span> • {batchData.current_quantity} animals • Week {batchData.age_weeks}
+                {batchData.stage ? ` • ${batchData.stage.replace(/_/g, " ")}` : ""}
+              </p>
+            </div>
+          </div>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-9 w-9 rounded-full bg-muted/60 shrink-0"
+            onClick={() => navigateDetailTab("info")}
+            aria-label="Batch details"
+          >
+            <Edit2 className="h-4 w-4 text-primary" />
+          </Button>
         </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <Button size="sm" variant="outline" onClick={() => setShowAdjustCount(true)}>
+
+        <div className="flex w-full flex-wrap gap-2">
+          <Button size="sm" variant="outline" className="rounded-full text-xs h-8" onClick={() => setShowAdjustCount(true)}>
             Adjust {batchData.species === "chicken" ? "bird" : "animal"} count
           </Button>
           {batchData.species === "chicken" && batchData.species_type === "layer" && !batchData.has_started_laying && (
-            <Button size="sm" variant="outline" onClick={markAsLaying}>
+            <Button size="sm" variant="outline" className="rounded-full text-xs h-8" onClick={markAsLaying}>
               🥚 Mark as Laying
             </Button>
           )}
@@ -747,35 +776,135 @@ const BatchDetailView = ({ batch, onBack }: Props) => {
               {fcrLastDate ? `Last FCR entry was ${fcrLastDate}.` : "No FCR entry recorded for this batch yet."}{" "}
               Record sample weights and feed used to keep FCR tracking accurate.
             </p>
-            <Button size="sm" onClick={() => setActiveTab("fcr")}>Record FCR now</Button>
+            <Button size="sm" onClick={() => navigateDetailTab("fcr")}>Record FCR now</Button>
           </CardContent>
         </Card>
       )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs value={activeTab} onValueChange={navigateDetailTab}>
+        {/* 4-Pill Swappable Navigation Row: Schedule | Eggs/FCR | [Slot 3] | More */}
+        {(() => {
+          const isLayer = batchData.species === "chicken" && batchData.species_type === "layer";
+          const swappableTabs = [
+            { id: "logs", shortLabel: "Care Logs", label: "Care Logs", group: "Daily operation", icon: ClipboardList },
+            { id: "mortality", shortLabel: `Mortality (${totalMortality})`, label: `Mortality (${totalMortality})`, group: "Daily operation", icon: Skull },
+            { id: "water", shortLabel: "Water", label: "Water Intake", group: "Daily operation", icon: Droplets },
+            ...(isLayer
+              ? [
+                  { id: "feedprofit", shortLabel: "Feed & Profit", label: "Feed & Profit", group: "Production & Feed", icon: Wheat },
+                  { id: "fcr", shortLabel: "FCR", label: "FCR & Feeding", group: "Production & Feed", icon: Scale },
+                ]
+              : [
+                  { id: "fcr", shortLabel: "Feed & FCR", label: "FCR & Feeding", group: "Production & Feed", icon: Scale },
+                ]),
+            { id: "sales", shortLabel: "Sales", label: "Sales", group: "Finance & Analytics", icon: DollarSign },
+            { id: "expenses", shortLabel: "Expenses", label: "Expenses", group: "Finance & Analytics", icon: Wallet },
+            { id: "analytics", shortLabel: "Analytics", label: "Analytics", group: "Finance & Analytics", icon: BarChart3 },
+            { id: "whatif", shortLabel: "What-if", label: "What-if Profit", group: "Finance & Analytics", icon: Calculator },
+            { id: "timeline", shortLabel: "Timeline", label: "Timeline", group: "Batch & Insights", icon: History },
+            { id: "documents", shortLabel: "Docs", label: "Documents", group: "Batch & Insights", icon: FileText },
+            { id: "trace", shortLabel: "Batch QR", label: "Batch QR", group: "Batch & Insights", icon: QrCode },
+            { id: "ai", shortLabel: "AI", label: "AI Suggestions", group: "Batch & Insights", icon: Sparkles },
+            { id: "info", shortLabel: "Details", label: "Batch Details", group: "Batch & Insights", icon: Info },
+          ];
+          const slot3Meta = swappableTabs.find((t) => t.id === slot3Tab) || swappableTabs[0];
+          const pills = [
+            { id: "schedule", label: "Schedule" },
+            { id: pill2Id, label: isLayer ? "Eggs" : "Feed & FCR" },
+            { id: slot3Meta.id, label: slot3Meta.shortLabel },
+          ];
+          const groups = ["Daily operation", "Production & Feed", "Finance & Analytics", "Batch & Insights"];
 
-        <TabsList className="w-full flex-wrap h-auto">
-          <TabsTrigger value="schedule" className="text-xs">📋 Schedule</TabsTrigger>
-          <TabsTrigger value="logs" className="text-xs">📝 Care Logs</TabsTrigger>
-          <TabsTrigger value="mortality" className="text-xs">💀 Mortality ({totalMortality})</TabsTrigger>
-          <TabsTrigger value="expenses" className="text-xs">💰 Expenses</TabsTrigger>
-          <TabsTrigger value="sales" className="text-xs">💵 Sales</TabsTrigger>
-          <TabsTrigger value="fcr" className="text-xs">⚖️ FCR & Feeding</TabsTrigger>
-          {batchData.species === "chicken" && batchData.species_type === "layer" && (
+          return (
             <>
-              <TabsTrigger value="eggs" className="text-xs">🥚 Egg Production</TabsTrigger>
-              <TabsTrigger value="feedprofit" className="text-xs">🌾 Feed & Profit</TabsTrigger>
+              <div className="grid grid-cols-4 sm:flex sm:items-center gap-2 mb-3">
+                {pills.map((pill) => {
+                  const selected = activeTab === pill.id;
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setActiveTab(pill.id)}
+                      className={`h-9 sm:px-5 rounded-full text-xs font-medium transition border truncate px-2 ${
+                        selected
+                          ? "bg-primary border-primary text-primary-foreground shadow-sm"
+                          : "bg-card border-border text-foreground hover:bg-muted/60"
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setMoreSheetOpen(true)}
+                  className="h-9 sm:px-4 rounded-full text-xs font-medium bg-card border border-border text-foreground hover:bg-muted/60 transition inline-flex items-center justify-center gap-1 px-2"
+                >
+                  <MoreHorizontal className="w-3.5 h-3.5" />
+                  <span>More</span>
+                </button>
+              </div>
+
+              {moreSheetOpen && (
+                <div
+                  className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/45 backdrop-blur-[2px]"
+                  onClick={() => setMoreSheetOpen(false)}
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full sm:max-w-[440px] max-h-[82dvh] bg-background rounded-t-[24px] sm:rounded-[24px] shadow-2xl flex flex-col overflow-hidden border border-border"
+                  >
+                    <div className="relative flex items-center justify-center pt-3 pb-1">
+                      <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
+                      <button
+                        type="button"
+                        onClick={() => setMoreSheetOpen(false)}
+                        aria-label="Close More tabs"
+                        className="absolute right-4 top-2.5 w-7 h-7 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div className="overflow-y-auto px-4 pt-2 pb-6 space-y-5">
+                      {groups.map((groupName) => {
+                        const items = swappableTabs.filter((t) => t.group === groupName && t.id !== slot3Meta.id);
+                        if (items.length === 0) return null;
+                        return (
+                          <div key={groupName} className="space-y-2.5">
+                            <p className="text-xs font-medium text-muted-foreground">{groupName}</p>
+                            <div className="grid grid-cols-3 gap-2.5">
+                              {items.map((tab) => {
+                                const Icon = tab.icon;
+                                return (
+                                  <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => {
+                                      navigateDetailTab(tab.id);
+                                      setMoreSheetOpen(false);
+                                    }}
+                                    className="flex flex-col items-center gap-1.5 group"
+                                  >
+                                    <div className="w-full h-16 rounded-2xl bg-muted/70 group-hover:bg-primary/10 flex items-center justify-center transition">
+                                      <Icon className="w-5 h-5 text-foreground group-hover:text-primary" />
+                                    </div>
+                                    <span className="text-[11px] font-semibold text-center leading-tight">
+                                      {tab.label}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
             </>
-          )}
-          <TabsTrigger value="analytics" className="text-xs">📊 Analytics</TabsTrigger>
-          <TabsTrigger value="water" className="text-xs">Water</TabsTrigger>
-          <TabsTrigger value="documents" className="text-xs">Documents</TabsTrigger>
-          <TabsTrigger value="whatif" className="text-xs">What-if Profit</TabsTrigger>
-          <TabsTrigger value="trace" className="text-xs">Batch QR</TabsTrigger>
-          <TabsTrigger value="timeline" className="text-xs">🕘 Timeline</TabsTrigger>
-          <TabsTrigger value="ai" className="text-xs">✨ AI</TabsTrigger>
-          <TabsTrigger value="info" className="text-xs">ℹ️ Details</TabsTrigger>
-        </TabsList>
+          );
+        })()}
         <TabsContent value="sales" className="space-y-3">
           <BatchSalesTab batch={batchData} onChange={refreshBatch} />
         </TabsContent>

@@ -2,7 +2,7 @@ import { User } from "@supabase/supabase-js";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { LogOut, Sprout, BarChart3, UserCircle, AlertCircle } from "lucide-react";
+import { LogOut, Sprout, BarChart3, UserCircle, AlertCircle, Home, Layers, Egg, Users, Sparkles, X, ArrowRight, DollarSign, Package, Syringe, Brush, Wrench, Scale, Boxes, Handshake, Truck, ClipboardCheck, UsersRound } from "lucide-react";
 import PartnersTab from "./admin/PartnersTab";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
@@ -54,7 +54,6 @@ import FeedRecipesTab from "./admin/FeedRecipesTab";
 import ProductionCalendarTab from "./admin/ProductionCalendarTab";
 import MarketTab from "./admin/MarketTab";
 import FarmManagersTab from "./admin/FarmManagersTab";
-import RewardsTab from "./admin/RewardsTab";
 
 interface AdminDashboardProps {
   user: User | null;
@@ -62,7 +61,6 @@ interface AdminDashboardProps {
 
 const TAB_TITLES: Record<AdminTabKey, string> = {
   market: "Market",
-  rewards: "AgroCrest Rewards",
   overview: "Dashboard", activity: "Activity",
   intake: "Livestock Intake", livestock: "Livestock", vaccination: "Vaccination", clinic: "Farm Clinic", health: "Health",
   production: "Production", "egg-grading": "Egg Grading", "cracked-eggs": "Cracked Eggs",
@@ -78,6 +76,8 @@ const TAB_TITLES: Record<AdminTabKey, string> = {
 const AdminDashboard = ({ user }: AdminDashboardProps) => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<AdminTabKey>("overview");
+  const [operationsMenuOpen, setOperationsMenuOpen] = useState(false);
+  const [peopleMenuOpen, setPeopleMenuOpen] = useState(false);
   const { currentBranchId, currentBranch, branches, setCurrentBranchId } = useBranch();
 
   const switchToAbeokuta = () => {
@@ -98,7 +98,6 @@ const AdminDashboard = ({ user }: AdminDashboardProps) => {
   const renderTab = () => {
     switch (activeTab) {
       case "market": return <MarketTab />;
-      case "rewards": return <RewardsTab />;
       case "overview": return <OverviewTab />;
       case "activity": return <ActivityTab />;
       case "intake": return <LivestockIntakeTab />;
@@ -148,12 +147,12 @@ const AdminDashboard = ({ user }: AdminDashboardProps) => {
 
         <SidebarInset className="flex-1 min-w-0">
           <header className="border-b border-border/40 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 sticky top-0 z-10 shadow-sm">
-            <div className="px-3 sm:px-6 py-2.5 sm:py-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <SidebarTrigger className="shrink-0" />
-                  <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-sm shrink-0">
-                    <Sprout className="h-4 w-4 sm:h-5 sm:w-5 text-primary-foreground" />
+            <div className="px-3 sm:px-6 py-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 min-w-0">
+                  <SidebarTrigger />
+                  <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-sm shrink-0">
+                    <Sprout className="h-5 w-5 text-primary-foreground" />
                   </div>
                   <div className="min-w-0">
                     <h1 className="text-sm sm:text-base font-bold text-foreground truncate">{TAB_TITLES[activeTab]}</h1>
@@ -162,53 +161,26 @@ const AdminDashboard = ({ user }: AdminDashboardProps) => {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                  <div className="hidden md:block">
-                    <BranchSelector />
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 md:w-auto md:px-3"
-                    title="Farm Summary"
-                    aria-label="Farm Summary"
-                    onClick={() => navigate("/farm-summary")}
-                  >
-                    <BarChart3 className="h-4 w-4 md:mr-1.5" />
+                <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+                  <BranchSelector />
+                  <Button variant="ghost" size="sm" onClick={() => navigate("/farm-summary")}>
+                    <BarChart3 className="h-4 w-4 sm:mr-1" />
                     <span className="hidden md:inline">Summary</span>
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 md:w-auto md:px-3"
-                    title="Profile"
-                    aria-label="Profile"
-                    onClick={() => navigate("/profile")}
-                  >
-                    <UserCircle className="h-4 w-4 md:mr-1.5" />
+                  <Button variant="ghost" size="sm" onClick={() => navigate("/profile")}>
+                    <UserCircle className="h-4 w-4 sm:mr-1" />
                     <span className="hidden md:inline">Profile</span>
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 w-8 p-0 md:w-auto md:px-3"
-                    title="Sign Out"
-                    aria-label="Sign Out"
-                    onClick={handleSignOut}
-                  >
-                    <LogOut className="h-4 w-4 md:mr-1.5" />
+                  <Button variant="outline" size="sm" onClick={handleSignOut}>
+                    <LogOut className="h-4 w-4 sm:mr-1" />
                     <span className="hidden md:inline">Sign Out</span>
                   </Button>
                 </div>
               </div>
             </div>
-            <div className="md:hidden border-t border-border/30 bg-muted/20 px-3 py-1.5 flex items-center gap-2">
-              <span className="text-[11px] font-medium text-muted-foreground shrink-0">Branch:</span>
-              <BranchSelector className="flex-1" />
-            </div>
           </header>
 
-          <main className="px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6">
+          <main className="px-3 sm:px-6 py-4 sm:py-6 pb-24 md:pb-6 space-y-4 sm:space-y-6">
             {!currentBranchId && (
               <Card className="bg-primary/5 border-primary/20">
                 <CardContent className="p-3 sm:p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
@@ -227,6 +199,186 @@ const AdminDashboard = ({ user }: AdminDashboardProps) => {
           </main>
         </SidebarInset>
       </div>
+
+      {/* Mobile Operations Quick Menu */}
+      {operationsMenuOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end md:hidden">
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setOperationsMenuOpen(false)} />
+          <div className="relative w-full max-w-xs bg-background h-full shadow-2xl p-5 flex flex-col justify-between z-10 overflow-y-auto">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-primary text-primary-foreground rounded-xl">
+                    <Egg className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm font-bold uppercase tracking-wide">Operations Menu</h3>
+                </div>
+                <button type="button" onClick={() => setOperationsMenuOpen(false)} className="p-1 text-muted-foreground hover:text-foreground">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="space-y-2">
+                {[
+                  { tab: "production" as AdminTabKey, label: "Production & Forecast", desc: "Egg logs & daily output", icon: Egg },
+                  { tab: "sales" as AdminTabKey, label: "Sales Records", desc: "Produce sales & customer invoices", icon: DollarSign },
+                  { tab: "feed" as AdminTabKey, label: "Feed & Inventory", desc: "Feed usage & stock tracking", icon: Package },
+                  { tab: "vaccination" as AdminTabKey, label: "Vaccination & Care", desc: "Schedules, boosters & clinic", icon: Syringe },
+                  { tab: "expected-stock" as AdminTabKey, label: "Expected Egg Stock", desc: "Live baseline & reconciliation", icon: Boxes },
+                  { tab: "operations" as AdminTabKey, label: "Daily Operations", desc: "Tasks & farm operations", icon: Wrench },
+                  { tab: "cleaning" as AdminTabKey, label: "Cleaning & Biosecurity", desc: "Pen sanitation schedules", icon: Brush },
+                  { tab: "balancing" as AdminTabKey, label: "Stock Balancing", desc: "End-of-day egg & stock balance", icon: Scale },
+                ].map((item) => (
+                  <button
+                    key={item.tab}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.tab);
+                      setOperationsMenuOpen(false);
+                    }}
+                    className={`w-full p-3 rounded-xl border text-left transition flex items-center justify-between ${
+                      activeTab === item.tab ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-muted flex items-center justify-center shrink-0 text-primary">
+                        <item.icon className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold truncate">{item.label}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{item.desc}</p>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile People Quick Menu */}
+      {peopleMenuOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end md:hidden">
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setPeopleMenuOpen(false)} />
+          <div className="relative w-full max-w-xs bg-background h-full shadow-2xl p-5 flex flex-col justify-between z-10 overflow-y-auto">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-primary text-primary-foreground rounded-xl">
+                    <Users className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm font-bold uppercase tracking-wide">People Directory</h3>
+                </div>
+                <button type="button" onClick={() => setPeopleMenuOpen(false)} className="p-1 text-muted-foreground hover:text-foreground">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="space-y-2">
+                {[
+                  { tab: "users" as AdminTabKey, label: "Staff & Users", desc: "Roles & branch assignments", icon: UsersRound },
+                  { tab: "farm-managers" as AdminTabKey, label: "Farm Managers", desc: "Manager access, batches & reports", icon: ClipboardCheck },
+                  { tab: "partners" as AdminTabKey, label: "Partners", desc: "Batch investors & profit share", icon: Handshake },
+                  { tab: "customers" as AdminTabKey, label: "Customers & Orders", desc: "Customer ledger & orders", icon: Users },
+                  { tab: "suppliers" as AdminTabKey, label: "Suppliers", desc: "Feed, chick & vet suppliers", icon: Truck },
+                ].map((item) => (
+                  <button
+                    key={item.tab}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.tab);
+                      setPeopleMenuOpen(false);
+                    }}
+                    className={`w-full p-3 rounded-xl border text-left transition flex items-center justify-between ${
+                      activeTab === item.tab ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-muted flex items-center justify-center shrink-0 text-primary">
+                        <item.icon className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold truncate">{item.label}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{item.desc}</p>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fixed Bottom Navigation for Mobile (< md) */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-md border-t border-border px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
+      >
+        <button
+          type="button"
+          onClick={() => setActiveTab("overview")}
+          className={`flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-xl transition ${
+            activeTab === "overview" ? "text-primary font-semibold" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Home className="w-5 h-5" />
+          <span className="text-[10px]">Home</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("intake")}
+          className={`flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-xl transition ${
+            activeTab === "intake" ? "text-primary font-semibold" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Layers className="w-5 h-5" />
+          <span className="text-[10px]">Batches</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setPeopleMenuOpen(false);
+            setOperationsMenuOpen(true);
+          }}
+          className="flex flex-col items-center gap-0.5 py-0.5 px-2.5 rounded-xl transition text-primary"
+        >
+          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
+            <Egg className="w-4 h-4" />
+          </div>
+          <span className="text-[10px] font-medium">Operations</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setOperationsMenuOpen(false);
+            setPeopleMenuOpen(true);
+          }}
+          className={`flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-xl transition ${
+            ["users", "farm-managers", "partners", "customers", "suppliers"].includes(activeTab)
+              ? "text-primary font-semibold"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Users className="w-5 h-5" />
+          <span className="text-[10px]">People</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("ai-advisor")}
+          className={`flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-xl transition ${
+            activeTab === "ai-advisor" ? "text-primary font-semibold" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Sparkles className="w-5 h-5" />
+          <span className="text-[10px]">AI Advisor</span>
+        </button>
+      </nav>
     </SidebarProvider>
   );
 };
