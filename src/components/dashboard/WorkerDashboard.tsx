@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   LogOut, Sprout, Plus, TrendingUp, AlertCircle, Package, UserCircle, 
   Egg, ShoppingCart, Skull, BarChart3, ClipboardCheck, Landmark, Wallet,
-  Calendar, Clock, Filter
+  Calendar, Clock, Filter, QrCode
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
@@ -33,6 +33,7 @@ import { BranchSelectionPrompt } from "./worker/BranchSelectionPrompt";
 import DailyTaskChecklist from "./worker/DailyTaskChecklist";
 import PaginationControls from "@/components/PaginationControls";
 import { usePagination } from "@/hooks/usePagination";
+import LoyaltyScannerPanel from "./loyalty/LoyaltyScannerPanel";
 
 interface WorkerDashboardProps {
   user: User | null;
@@ -301,6 +302,10 @@ const WorkerDashboard = ({ user }: WorkerDashboardProps) => {
             <TabsTrigger value="sales" className="flex items-center gap-1 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <ShoppingCart className="h-3.5 w-3.5" />
               <span>Sales</span>
+            </TabsTrigger>
+            <TabsTrigger value="rewards" className="flex items-center gap-1 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <QrCode className="h-3.5 w-3.5" />
+              <span>Rewards QR</span>
             </TabsTrigger>
             <TabsTrigger value="salary" className="flex items-center gap-1 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <Wallet className="h-3.5 w-3.5" />
@@ -572,6 +577,11 @@ const WorkerDashboard = ({ user }: WorkerDashboardProps) => {
           {/* FARM INFO TAB */}
           <TabsContent value="farm" className="space-y-4 mt-4">
             <FarmAccountsSection />
+          </TabsContent>
+
+          {/* REWARDS QR TAB */}
+          <TabsContent value="rewards" className="space-y-4 mt-4">
+            <LoyaltyScannerPanel allowSearch={true} onActionComplete={() => fetchDashboardData(userBranchId)} />
           </TabsContent>
         </Tabs>
       </main>

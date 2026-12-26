@@ -148,3 +148,82 @@ All colors MUST be HSL.
     @apply bg-background text-foreground;
   }
 }
+
+@keyframes rewards-gift-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35), 0 0 12px rgba(245, 158, 11, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.08), 0 0 22px rgba(245, 158, 11, 0.55);
+  }
+}
+
+@keyframes rewards-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+@keyframes rewards-float {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.06);
+  }
+}
+
+@keyframes rewards-confetti {
+  0% {
+    transform: translateY(-16px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(230px) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+@keyframes rewards-pop-in {
+  0% {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-gift-shine {
+  animation: rewards-gift-glow 2.2s ease-in-out infinite;
+}
+
+.animate-gift-float {
+  animation: rewards-float 2s ease-in-out infinite;
+}
+
+.animate-rewards-pop {
+  animation: rewards-pop-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rewards-shimmer-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: rewards-shimmer 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.rewards-confetti-piece {
+  animation: rewards-confetti 2.4s ease-in infinite;
+}

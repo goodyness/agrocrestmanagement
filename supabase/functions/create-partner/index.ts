@@ -38,7 +38,7 @@ serve(async (req) => {
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const admin = createClient(SUPABASE_URL, SERVICE_KEY);
+    const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 
     const authHeader = req.headers.get("Authorization") || "";
     const token = authHeader.replace("Bearer ", "");
@@ -106,10 +106,36 @@ serve(async (req) => {
         { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // Upsert profile as partner
-    await admin.from("profiles").upsert({
-      id: targetUserId, name, role: "partner", email: email.toLowerCase(), branch_id: branch_id || null,
-    });
+    // Update profile as partner (createUser triggers handle_new_user which defaults role to worker)
+    const profilePayload = {
+      name,
+      role: "partner",
+      email: email.toLowerCase(),
+      phone: phone || null,
+      branch_id: branch_id || null,
+    };
+    const { data: updatedProf, error: profErr } = await admin
+      .from("profiles")
+      .update(profilePayload)
+      .eq("id", targetUserId)
+      .select("id")
+      .maybeSingle();
+
+    if (profErr || !updatedProf) {
+      const { error: upsertErr } = await admin
+        .from("profiles")
+        .upsert({ id: targetUserId, ...profilePayload });
+      if (upsertErr) {
+        return new Response(JSON.stringify({ error: upsertErr.message }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
+
+    await admin.from("user_roles").delete().eq("user_id", targetUserId).eq("role", "worker");
+    await admin.from("user_roles").upsert(
+      { user_id: targetUserId, role: "partner" },
+      { onConflict: "user_id,role" },
+    );
 
     const { data: partnerRow, error: pErr } = await admin
       .from("partners")

@@ -23,3 +23,15 @@ verify_jwt = false
 
 [functions.nightly-stock-drift]
 verify_jwt = false
+
+[functions.loyalty-customer-auth]
+verify_jwt = false
+
+[functions.loyalty-staff-lookup]
+verify_jwt = false
+
+[functions.loyalty-notify]
+verify_jwt = false
+
+[functions.loyalty-streak-check]
+verify_jwt = false

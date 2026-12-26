@@ -133,3 +133,31 @@ BEGIN
  END;
 END;
 $tests$;
+
+-- Focused deployment regressions, with independent rollback-only fixtures.
+DO $deployment_tests$
+DECLARE
+ admin_id uuid; customer uuid; account uuid; result jsonb; rejected boolean;
+BEGIN
+ BEGIN
+  SELECT user_id INTO admin_id FROM public.user_roles WHERE role='admin' LIMIT 1;
+  IF admin_id IS NULL THEN RAISE EXCEPTION 'An existing admin is required'; END IF;
+  PERFORM set_config('request.jwt.claim.sub',admin_id::text,true);
+  PERFORM set_config('request.jwt.claim.role','authenticated',true);
+  UPDATE public.loyalty_settings SET is_active=true;
+  INSERT INTO public.customers(name,phone) VALUES('Rewards deployment rollback fixture','08000000002') RETURNING id INTO customer;
+  result:=public.loyalty_record_sale_and_stamp(customer,'Eggs','eggs',1,'crate',5000,'unpaid',0);
+  ASSERT (SELECT payment_status='pending' AND amount_paid=0 AND total_amount=5000 FROM public.sales_records WHERE id=(result->>'sale_id')::uuid), 'Rewards unpaid choice must store canonical pending status and zero payment';
+  SELECT id INTO account FROM public.loyalty_accounts WHERE customer_id=customer;
+  rejected:=false;
+  BEGIN DELETE FROM public.loyalty_stamps WHERE account_id=account; EXCEPTION WHEN insufficient_privilege THEN rejected:=true; END;
+  ASSERT rejected, 'stamp history cannot be deleted';
+  PERFORM public.loyalty_reset_cycle(account,'Deployment regression');
+  rejected:=false;
+  BEGIN DELETE FROM public.loyalty_audit_logs WHERE account_id=account; EXCEPTION WHEN insufficient_privilege THEN rejected:=true; END;
+  ASSERT rejected, 'audit history cannot be deleted';
+  RAISE EXCEPTION USING ERRCODE='ZL002',MESSAGE='Deployment fixtures rolled back';
+ EXCEPTION WHEN SQLSTATE 'ZL002' THEN NULL;
+ END;
+END;
+$deployment_tests$;

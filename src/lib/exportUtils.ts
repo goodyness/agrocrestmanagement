@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { format } from "date-fns";
+import { escapeCsvCell } from "./csv";
 
 export const exportToCSV = (data: any[], filename: string) => {
   if (data.length === 0) return;
@@ -12,15 +13,8 @@ export const exportToCSV = (data: any[], filename: string) => {
   // Create CSV content
   const csvContent = [
     headers.join(","),
-    ...data.map(row => 
-      headers.map(header => {
-        const value = row[header];
-        // Handle values that might contain commas or quotes
-        if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
-          return `"${value.replace(/"/g, '""')}"`;
-        }
-        return value ?? '';
-      }).join(",")
+    ...data.map(row =>
+      headers.map(header => escapeCsvCell(row[header])).join(",")
     )
   ].join("\n");
 

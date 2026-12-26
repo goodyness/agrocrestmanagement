@@ -14,11 +14,27 @@ serve(async (req) => {
     if (auth instanceof Response) return auth;
     const supabase = auth.db;
 
-    const { messages, conversation_id } = await req.json();
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return new Response(JSON.stringify({ error: "Messages are required" }), {
+    const { messages } = await req.json().catch(() => ({}));
+    if (!Array.isArray(messages) || messages.length === 0 || messages.length > 40) {
+      return new Response(JSON.stringify({ error: "Between 1 and 40 messages are required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    const sanitizedMessages: { role: "user" | "assistant"; content: string }[] = [];
+    for (const message of messages) {
+      if (
+        !message ||
+        (message.role !== "user" && message.role !== "assistant") ||
+        typeof message.content !== "string" ||
+        !message.content.trim() ||
+        message.content.length > 12000
+      ) {
+        return new Response(JSON.stringify({ error: "Messages must contain only user or assistant text" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      sanitizedMessages.push({ role: message.role, content: message.content });
     }
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
@@ -76,7 +92,7 @@ Guidelines:
         model: "google/gemini-3-flash-preview",
         messages: [
           { role: "system", content: systemPrompt },
-          ...messages,
+          ...sanitizedMessages,
         ],
         stream: true,
       }),

@@ -50,7 +50,9 @@ const AddSalesDialog = ({ onSuccess }: AddSalesDialogProps) => {
 
   const fetchCustomers = async () => {
     let query = supabase.from("customers").select("id, name, phone").eq("is_active", true).order("name");
-    if (currentBranchId) query = query.eq("branch_id", currentBranchId);
+    if (currentBranchId) {
+      query = query.or(`branch_id.eq.${currentBranchId},branch_id.is.null`);
+    }
     const { data } = await query;
     setCustomers(data || []);
   };

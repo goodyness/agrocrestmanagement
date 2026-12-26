@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireAdminOrCron } from "../_shared/auth.ts";
 import { sendSmtp } from "../_shared/smtp.ts";
+import { escapeHtml } from "../_shared/html.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -109,7 +110,7 @@ serve(async (req) => {
         </tr>
         ${Object.entries(revenueByType).map(([type, amount]) => `
         <tr>
-          <td style="padding: 8px; border: 1px solid #ddd;">${type}</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${escapeHtml(type)}</td>
           <td style="padding: 8px; border: 1px solid #ddd; text-align: right;">₦${(amount as number).toLocaleString()}</td>
         </tr>`).join("")}
       </table>
@@ -122,7 +123,7 @@ serve(async (req) => {
         </tr>
         ${Object.entries(expenseByType).map(([type, amount]) => `
         <tr>
-          <td style="padding: 8px; border: 1px solid #ddd;">${type}</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${escapeHtml(type)}</td>
           <td style="padding: 8px; border: 1px solid #ddd; text-align: right;">₦${(amount as number).toLocaleString()}</td>
         </tr>`).join("")}
         ${totalFeedCost > 0 ? `
@@ -135,7 +136,7 @@ serve(async (req) => {
       <h2 style="border-bottom: 2px solid #16a34a; padding-bottom: 5px;">🐔 Livestock Status</h2>
       <p>Total active birds: <strong>${totalBirds.toLocaleString()}</strong></p>
       <ul>
-        ${batches.map(b => `<li>${b.species} ${b.species_type || ""} — ${b.current_quantity} birds, ${b.age_weeks} weeks, ${b.stage || "N/A"}</li>`).join("")}
+        ${batches.map(b => `<li>${escapeHtml(b.species)} ${escapeHtml(b.species_type || "")} — ${b.current_quantity} birds, ${b.age_weeks} weeks, ${escapeHtml(b.stage || "N/A")}</li>`).join("")}
       </ul>
 
       <div style="margin-top: 30px; padding: 15px; background: #f0fdf4; border-radius: 8px; text-align: center;">

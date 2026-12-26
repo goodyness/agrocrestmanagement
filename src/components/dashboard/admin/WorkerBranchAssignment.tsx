@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { Users, MapPin, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
-interface Worker {
+interface StaffProfile {
   id: string;
   name: string;
   phone: string | null;
@@ -39,16 +39,23 @@ export function WorkerBranchAssignment() {
   const queryClient = useQueryClient();
   const [assignments, setAssignments] = useState<Record<string, string>>({});
 
-  const { data: workers, isLoading: workersLoading } = useQuery({
+  const { data: staff, isLoading: workersLoading } = useQuery({
     queryKey: ["workers-for-assignment"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("role", "worker")
-        .order("name");
+      const [{ data, error }, { data: partnerRows }] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("*")
+          .in("role", ["worker", "partner"])
+          .order("name"),
+        supabase.from("partners").select("profile_id, branch_id"),
+      ]);
       if (error) throw error;
-      return data as Worker[];
+      const partnerMap = new Map((partnerRows || []).map((p) => [p.profile_id, p.branch_id]));
+      return (data || []).map((u) => ({
+        ...u,
+        branch_id: u.branch_id ?? partnerMap.get(u.id) ?? null,
+      })) as StaffProfile[];
     },
   });
 
@@ -66,31 +73,45 @@ export function WorkerBranchAssignment() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ workerId, branchId }: { workerId: string; branchId: string }) => {
+    mutationFn: async ({
+      userId,
+      role,
+      branchId,
+    }: {
+      userId: string;
+      role: string;
+      branchId: string | null;
+    }) => {
       const { error } = await supabase
         .from("profiles")
         .update({ branch_id: branchId })
-        .eq("id", workerId);
+        .eq("id", userId);
       if (error) throw error;
+      if (role === "partner") {
+        await supabase
+          .from("partners")
+          .update({ branch_id: branchId })
+          .eq("profile_id", userId);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["workers-for-assignment"] });
-      toast.success("Worker branch assignment updated");
+      toast.success("Branch assignment updated");
     },
     onError: (error) => {
       toast.error("Failed to update assignment: " + error.message);
     },
   });
 
-  const handleAssignmentChange = (workerId: string, branchId: string) => {
-    setAssignments((prev) => ({ ...prev, [workerId]: branchId }));
+  const handleAssignmentChange = (userId: string, branchId: string) => {
+    setAssignments((prev) => ({ ...prev, [userId]: branchId }));
   };
 
-  const handleSave = (workerId: string) => {
-    const branchId = assignments[workerId];
-    if (branchId) {
-      updateMutation.mutate({ workerId, branchId });
-    }
+  const handleSave = (user: StaffProfile) => {
+    const raw = assignments[user.id];
+    if (!raw) return;
+    const branchId = raw === "none" ? null : raw;
+    updateMutation.mutate({ userId: user.id, role: user.role, branchId });
   };
 
   const getBranchName = (branchId: string | null) => {
@@ -99,7 +120,7 @@ export function WorkerBranchAssignment() {
   };
 
   if (workersLoading) {
-    return <div className="text-center py-8 text-muted-foreground">Loading workers...</div>;
+    return <div className="text-center py-8 text-muted-foreground">Loading branch assignments...</div>;
   }
 
   return (
@@ -107,70 +128,83 @@ export function WorkerBranchAssignment() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Users className="h-5 w-5" />
-          Worker Branch Assignments
+          Staff &amp; Partner Branch Assignments
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {workers && workers.length > 0 ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Worker Name</TableHead>
-                <TableHead>Phone</TableHead>
-                <TableHead>Current Branch</TableHead>
-                <TableHead>Assign To</TableHead>
-                <TableHead></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {workers.map((worker) => (
-                <TableRow key={worker.id}>
-                  <TableCell className="font-medium">{worker.name}</TableCell>
-                  <TableCell>{worker.phone || "-"}</TableCell>
-                  <TableCell>
-                    <Badge variant={worker.branch_id ? "default" : "outline"}>
-                      <MapPin className="h-3 w-3 mr-1" />
-                      {getBranchName(worker.branch_id)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Select
-                      value={assignments[worker.id] || worker.branch_id || ""}
-                      onValueChange={(value) => handleAssignmentChange(worker.id, value)}
-                    >
-                      <SelectTrigger className="w-[150px]">
-                        <SelectValue placeholder="Select branch" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {branches?.map((branch) => (
-                          <SelectItem key={branch.id} value={branch.id}>
-                            {branch.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      size="sm"
-                      onClick={() => handleSave(worker.id)}
-                      disabled={
-                        !assignments[worker.id] ||
-                        assignments[worker.id] === worker.branch_id ||
-                        updateMutation.isPending
-                      }
-                    >
-                      <Save className="h-4 w-4 mr-1" />
-                      Save
-                    </Button>
-                  </TableCell>
+        {staff && staff.length > 0 ? (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Phone</TableHead>
+                  <TableHead>Current Branch</TableHead>
+                  <TableHead>Assign To</TableHead>
+                  <TableHead></TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {staff.map((member) => {
+                  const selected = assignments[member.id] ?? (member.branch_id || "none");
+                  const currentVal = member.branch_id || "none";
+                  return (
+                    <TableRow key={member.id}>
+                      <TableCell className="font-medium">{member.name}</TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className="capitalize text-xs">
+                          {member.role}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{member.phone || "-"}</TableCell>
+                      <TableCell>
+                        <Badge variant={member.branch_id ? "default" : "outline"}>
+                          <MapPin className="h-3 w-3 mr-1" />
+                          {getBranchName(member.branch_id)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Select
+                          value={selected}
+                          onValueChange={(value) => handleAssignmentChange(member.id, value)}
+                        >
+                          <SelectTrigger className="w-[155px]">
+                            <SelectValue placeholder="Select branch" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">Unassigned</SelectItem>
+                            {branches?.map((branch) => (
+                              <SelectItem key={branch.id} value={branch.id}>
+                                {branch.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          size="sm"
+                          onClick={() => handleSave(member)}
+                          disabled={
+                            !assignments[member.id] ||
+                            selected === currentVal ||
+                            updateMutation.isPending
+                          }
+                        >
+                          <Save className="h-4 w-4 mr-1" />
+                          Save
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
         ) : (
           <div className="text-center py-8 text-muted-foreground">
-            No workers found. Workers will appear here once they sign up.
+            No workers or partners found yet.
           </div>
         )}
       </CardContent>

@@ -536,46 +536,34 @@ const CustomersTab = () => {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Users className="h-4 w-4 text-primary" />
-              Total Customers
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalCustomers}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-primary" />
-              Total Revenue
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-primary">₦{totalRevenue.toLocaleString()}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4 text-destructive" />
-              Outstanding Balance
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-destructive">₦{totalOwed.toLocaleString()}</div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Total Customers</span>
+            <Users className="h-4 w-4 text-primary" />
+          </div>
+          <p className="text-lg sm:text-2xl font-bold">{totalCustomers}</p>
+        </div>
+        <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Total Revenue</span>
+            <TrendingUp className="h-4 w-4 text-primary" />
+          </div>
+          <p className="text-lg sm:text-2xl font-bold text-primary">₦{totalRevenue.toLocaleString()}</p>
+        </div>
+        <div className="col-span-2 lg:col-span-1 rounded-[22px] bg-muted/50 dark:bg-card border border-border p-4 space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Outstanding Balance</span>
+            <ShoppingBag className="h-4 w-4 text-destructive" />
+          </div>
+          <p className="text-lg sm:text-2xl font-bold text-destructive">₦{totalOwed.toLocaleString()}</p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Customers List */}
-        <Card>
-          <CardHeader>
+        <Card className="rounded-[22px]">
+          <CardHeader className="px-3.5 sm:px-6 pb-3">
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5" />
               Customers ({customers.length})

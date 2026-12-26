@@ -21,19 +21,19 @@ export function BranchSelector() {
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       {isSwitching ? (
-        <Loader2 className="h-4 w-4 text-primary animate-spin" />
+        <Loader2 className="h-3.5 w-3.5 text-primary animate-spin shrink-0 hidden sm:block" />
       ) : (
-        <MapPin className="h-4 w-4 text-primary" />
+        <MapPin className="h-3.5 w-3.5 text-primary shrink-0 hidden sm:block" />
       )}
       <Select 
         value={currentBranchId || ""} 
         onValueChange={setCurrentBranchId}
         disabled={isSwitching}
       >
-        <SelectTrigger className={`w-[160px] ${isSwitching ? 'opacity-70' : ''}`}>
-          <SelectValue placeholder="Select branch" />
+        <SelectTrigger className={`h-8 w-[115px] sm:w-[155px] rounded-full text-xs bg-muted/60 border-border/60 ${isSwitching ? 'opacity-70' : ''}`}>
+          <SelectValue placeholder="Branch" />
         </SelectTrigger>
         <SelectContent>
           {branches.map((branch) => (

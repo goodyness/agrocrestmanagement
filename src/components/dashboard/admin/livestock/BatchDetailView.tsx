@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Plus, Sparkles, CheckCircle, Clock, AlertTriangle, Loader2, DollarSign, Skull, TrendingDown, Handshake, Wallet, Lock, Unlock } from "lucide-react";
+import { ArrowLeft, Plus, Sparkles, CheckCircle, Clock, AlertTriangle, Loader2, DollarSign, Skull, TrendingDown, Handshake, Wallet, Lock, Unlock, Calendar, ClipboardList, Egg, Wheat, Scale, BarChart3, Droplets, FileText, Calculator, QrCode, History, Info, X, MoreHorizontal, Edit2 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import AddCareLogDialog from "./AddCareLogDialog";
@@ -38,9 +38,13 @@ import BatchDocumentsTab from "./BatchDocumentsTab";
 import BatchWaterTab from "./BatchWaterTab";
 import BatchWhatIfTab from "./BatchWhatIfTab";
 import BatchTraceTab from "./BatchTraceTab";
+import { getBatchDisplayName } from "@/lib/batchName";
+import PaginationControls from "@/components/PaginationControls";
+import { usePagination } from "@/hooks/usePagination";
 
 interface Props {
   batch: any;
+  initialTab?: string;
   onBack: () => void;
 }
 
@@ -55,7 +59,7 @@ const CARE_TYPE_COLORS: Record<string, string> = {
   other: "bg-muted-foreground",
 };
 
-const BatchDetailView = ({ batch, onBack }: Props) => {
+const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
   const [careLogs, setCareLogs] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
   const [aiSuggestions, setAiSuggestions] = useState<any>(null);
@@ -251,7 +255,20 @@ const BatchDetailView = ({ batch, onBack }: Props) => {
   }, [expenses, batchData.budget, budgetAlertLevel]);
 
   // Weekly FCR reminder — prompt whenever the last feeding check is 7+ days old
-  const [activeTab, setActiveTab] = useState("schedule");
+  const isLayerChicken = batch.species === "chicken" && batch.species_type === "layer";
+  const pill2Id = isLayerChicken ? "eggs" : "fcr";
+  const [activeTab, setActiveTab] = useState(initialTab || "overview");
+  const [slot3Tab, setSlot3Tab] = useState(
+    initialTab && initialTab !== "overview" && initialTab !== pill2Id ? initialTab : "schedule"
+  );
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+
+  const navigateDetailTab = (tabId: string) => {
+    if (tabId !== "overview" && tabId !== pill2Id) {
+      setSlot3Tab(tabId);
+    }
+    setActiveTab(tabId);
+  };
   const [showAdjustCount, setShowAdjustCount] = useState(false);
   const [fcrDue, setFcrDue] = useState(false);
   const [fcrLastDate, setFcrLastDate] = useState<string | null>(null);
@@ -428,6 +445,18 @@ const BatchDetailView = ({ batch, onBack }: Props) => {
   const purchaseCost = Number(batchData.total_cost || 0);
   const totalInvestment = purchaseCost + totalExpenses;
 
+  const {
+    currentPage: expensePage,
+    totalPages: expenseTotalPages,
+    paginatedRange: expenseRange,
+    goToPage: goToExpensePage,
+    getPageNumbers: getExpensePageNumbers,
+  } = usePagination({
+    totalItems: expenses.length,
+    itemsPerPage: 10,
+  });
+  const pagedExpenses = expenses.slice(expenseRange.startIndex, expenseRange.endIndex);
+
   const upcomingTemplates = templates.filter((t) => t.week_number >= (batchData.age_weeks || 0));
   const completedTemplates = templates.filter((t) => t.week_number < (batchData.age_weeks || 0));
   const currentWeekTemplates = templates.filter((t) => t.week_number === (batchData.age_weeks || 0));
@@ -503,64 +532,44 @@ const BatchDetailView = ({ batch, onBack }: Props) => {
         </DialogContent>
       </Dialog>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <Button variant="ghost" size="sm" onClick={onBack}>
-          <ArrowLeft className="h-4 w-4 mr-1" /> Back
-        </Button>
-        <div className="flex-1">
-          <h2 className="text-xl font-bold capitalize">
-            {batchData.species_type || batchData.species} Batch
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {batchData.current_quantity} animals • {batchData.age_weeks} weeks old • Stage: {batchData.stage?.replace(/_/g, " ")}
-          </p>
+      <div className="rounded-2xl border bg-card p-4 shadow-sm space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full shrink-0 bg-muted/60" onClick={onBack} aria-label="Back">
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-bold truncate">
+                {getBatchDisplayName(batchData)}
+              </h2>
+              <p className="text-xs text-muted-foreground truncate">
+                <span className="capitalize">{batchData.species_type || batchData.species}</span> • {batchData.current_quantity} animals • Week {batchData.age_weeks}
+                {batchData.stage ? ` • ${batchData.stage.replace(/_/g, " ")}` : ""}
+              </p>
+            </div>
+          </div>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-9 w-9 rounded-full bg-muted/60 shrink-0"
+            onClick={() => navigateDetailTab("info")}
+            aria-label="Batch details"
+          >
+            <Edit2 className="h-4 w-4 text-primary" />
+          </Button>
         </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <Button size="sm" variant="outline" onClick={() => setShowAdjustCount(true)}>
+
+        <div className="flex w-full flex-wrap gap-2">
+          <Button size="sm" variant="outline" className="rounded-full text-xs h-8" onClick={() => setShowAdjustCount(true)}>
             Adjust {batchData.species === "chicken" ? "bird" : "animal"} count
           </Button>
           {batchData.species === "chicken" && batchData.species_type === "layer" && !batchData.has_started_laying && (
-            <Button size="sm" variant="outline" onClick={markAsLaying}>
+            <Button size="sm" variant="outline" className="rounded-full text-xs h-8" onClick={markAsLaying}>
               🥚 Mark as Laying
             </Button>
           )}
         </div>
       </div>
-
-      <Card className={cycleOverdue ? "border-destructive/60 bg-destructive/5" : "border-primary/30 bg-primary/5"}>
-        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="font-semibold">
-              {cycleClosed ? "Production cycle closed" : cycleOverdue ? "Production cycle is due for closure" : "Production cycle"}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {cycleClosed
-                ? "View and download the submitted closing report."
-                : weeksToRaise !== null
-                  ? `Planned for ${weeksToRaise} weeks • Current age ${currentAgeWeeks} weeks`
-                  : "You can close this batch whenever its production cycle is complete."}
-            </p>
-          </div>
-          <div className="flex gap-2 flex-wrap w-full sm:w-auto">
-            <Button
-              className="w-full shrink-0 sm:w-auto"
-              variant={cycleClosed ? "outline" : cycleOverdue ? "destructive" : "default"}
-              onClick={() => setShowClosure(true)}
-            >
-              {cycleClosed ? "View closure report" : "Close production"}
-            </Button>
-            {cycleClosed && (
-              <Button
-                className="w-full shrink-0 sm:w-auto"
-                variant="outline"
-                onClick={handleReopenClick}
-              >
-                <Unlock className="h-4 w-4 mr-1 text-primary" /> Reopen Production
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
 
       <AdjustBirdCountDialog
         open={showAdjustCount}
@@ -569,47 +578,6 @@ const BatchDetailView = ({ batch, onBack }: Props) => {
         noun={batchData.species === "chicken" ? "birds" : "animals"}
         onSaved={refreshBatch}
       />
-
-
-      {batchData.availability_status === "pending" && (() => {
-        const overdue = batchData.expected_arrival_date && new Date(batchData.expected_arrival_date) < new Date(new Date().toDateString());
-        const daysLate = overdue
-          ? Math.floor((Date.now() - new Date(batchData.expected_arrival_date).getTime()) / 864e5)
-          : 0;
-        return (
-          <Card className={overdue ? "border-destructive/60 bg-destructive/5" : "border-amber-500/50 bg-amber-500/5"}>
-            <CardContent className="p-4 space-y-3">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <Badge variant="outline" className={overdue ? "border-destructive text-destructive" : "border-amber-500 text-amber-700 dark:text-amber-400"}>
-                      {overdue ? `⏰ Overdue ${daysLate}d` : "Stock Pending"}
-                    </Badge>
-                    <p className="font-semibold text-sm">
-                      {overdue ? "Expected stock has not arrived yet" : "Awaiting stock arrival"}
-                    </p>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Age is frozen at 0 until you confirm the stock is on hand.
-                    {batchData.expected_source && <> Expected from <b>{batchData.expected_source}</b>.</>}
-                    {batchData.expected_arrival_date && <> Due <b>{new Date(batchData.expected_arrival_date).toLocaleDateString()}</b>.</>}
-                    {batchData.expected_cost_per_unit && <> Est. ₦{Number(batchData.expected_cost_per_unit).toLocaleString()}/unit.</>}
-                  </p>
-                </div>
-                <Button size="sm" onClick={() => setShowConfirmAvailable(true)}>
-                  ✅ Mark Stock Available
-                </Button>
-              </div>
-              <div className="rounded-md border bg-background/60 p-2 text-[11px] text-muted-foreground leading-relaxed">
-                <b>How to use:</b> when the animals physically arrive on the farm, click <b>Mark Stock Available</b>.
-                We'll copy the expected source and cost as the batch's actual values, set the acquisition date to today,
-                and start counting age. This action is audit-logged.
-                {partnerLink ? " Both admins and the linked partner can confirm arrival." : ""}
-              </div>
-            </CardContent>
-          </Card>
-        );
-      })()}
 
       {/* Confirm-available dialog */}
       <Dialog open={showConfirmAvailable} onOpenChange={setShowConfirmAvailable}>
@@ -655,126 +623,316 @@ const BatchDetailView = ({ batch, onBack }: Props) => {
         </DialogContent>
       </Dialog>
 
-      <WithdrawalWarning logs={careLogs} />
+      <Tabs value={activeTab} onValueChange={navigateDetailTab}>
+        {/* 4-Pill Swappable Navigation Row: Overview | Eggs/FCR | [Slot 3] | More */}
+        {(() => {
+          const isLayer = batchData.species === "chicken" && batchData.species_type === "layer";
+          const swappableTabs = [
+            { id: "schedule", shortLabel: "Schedule", label: "Care Schedule", group: "Daily operation", icon: Calendar },
+            { id: "logs", shortLabel: "Care Logs", label: "Care Logs", group: "Daily operation", icon: ClipboardList },
+            { id: "mortality", shortLabel: `Mortality (${totalMortality})`, label: `Mortality (${totalMortality})`, group: "Daily operation", icon: Skull },
+            { id: "water", shortLabel: "Water", label: "Water Intake", group: "Daily operation", icon: Droplets },
+            ...(isLayer
+              ? [
+                  { id: "feedprofit", shortLabel: "Feed & Profit", label: "Feed & Profit", group: "Production & Feed", icon: Wheat },
+                  { id: "fcr", shortLabel: "FCR", label: "FCR & Feeding", group: "Production & Feed", icon: Scale },
+                ]
+              : [
+                  { id: "fcr", shortLabel: "Feed & FCR", label: "FCR & Feeding", group: "Production & Feed", icon: Scale },
+                ]),
+            { id: "sales", shortLabel: "Sales", label: "Sales", group: "Finance & Analytics", icon: DollarSign },
+            { id: "expenses", shortLabel: "Expenses", label: "Expenses", group: "Finance & Analytics", icon: Wallet },
+            { id: "analytics", shortLabel: "Analytics", label: "Analytics", group: "Finance & Analytics", icon: BarChart3 },
+            { id: "whatif", shortLabel: "What-if", label: "What-if Profit", group: "Finance & Analytics", icon: Calculator },
+            { id: "timeline", shortLabel: "Timeline", label: "Timeline", group: "Batch & Insights", icon: History },
+            { id: "documents", shortLabel: "Docs", label: "Documents", group: "Batch & Insights", icon: FileText },
+            { id: "trace", shortLabel: "Batch QR", label: "Batch QR", group: "Batch & Insights", icon: QrCode },
+            { id: "ai", shortLabel: "AI", label: "AI Suggestions", group: "Batch & Insights", icon: Sparkles },
+            { id: "info", shortLabel: "Details", label: "Batch Details", group: "Batch & Insights", icon: Info },
+          ];
+          const slot3Meta = swappableTabs.find((t) => t.id === slot3Tab) || swappableTabs[0];
+          const pills = [
+            { id: "overview", label: "Overview" },
+            { id: pill2Id, label: isLayer ? "Eggs" : "Feed & FCR" },
+            { id: slot3Meta.id, label: slot3Meta.shortLabel },
+          ];
+          const groups = ["Daily operation", "Production & Feed", "Finance & Analytics", "Batch & Insights"];
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <Card><CardContent className="p-3 text-center"><p className="text-lg font-bold">{batchData.current_quantity}</p><p className="text-xs text-muted-foreground">Current Count</p></CardContent></Card>
-        <Card><CardContent className="p-3 text-center"><p className="text-lg font-bold">{batchData.age_weeks} wks</p><p className="text-xs text-muted-foreground">Age</p></CardContent></Card>
-        <Card><CardContent className="p-3 text-center"><p className="text-lg font-bold text-destructive">{totalMortality}</p><p className="text-xs text-muted-foreground">Deaths</p></CardContent></Card>
-        <Card><CardContent className="p-3 text-center"><p className="text-lg font-bold text-amber-600">₦{totalInvestment.toLocaleString()}</p><p className="text-xs text-muted-foreground">Total Spent</p></CardContent></Card>
-        <Card><CardContent className="p-3 text-center"><p className="text-lg font-bold">{currentWeekTemplates.length}</p><p className="text-xs text-muted-foreground">Due This Week</p></CardContent></Card>
-      </div>
-
-      {/* Budget widget */}
-      {Number(batchData.budget || 0) > 0 && (() => {
-        const budget = Number(batchData.budget || 0);
-        const spent = totalExpenses; // Only "other expenses" consume budget (purchase cost separate)
-        const remaining = budget - spent;
-        const pct = budget > 0 ? Math.min(100, (spent / budget) * 100) : 0;
-        const over = remaining < 0;
-        return (
-          <Card className={over ? "border-destructive/50 bg-destructive/5" : "border-primary/30 bg-primary/5"}>
-            <CardContent className="p-4 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Wallet className={`h-4 w-4 ${over ? "text-destructive" : "text-primary"}`} />
-                  <p className="font-semibold text-sm">Batch Budget</p>
-                </div>
-                <Badge variant={over ? "destructive" : "secondary"} className="text-xs">
-                  {pct.toFixed(0)}% used
-                </Badge>
+          return (
+            <>
+              <div className="grid grid-cols-4 sm:flex sm:items-center gap-2 mb-3">
+                {pills.map((pill) => {
+                  const selected = activeTab === pill.id;
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setActiveTab(pill.id)}
+                      className={`h-9 sm:px-5 rounded-full text-xs font-medium transition border truncate px-2 ${
+                        selected
+                          ? "bg-primary border-primary text-primary-foreground shadow-sm"
+                          : "bg-card border-border text-foreground hover:bg-muted/60"
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setMoreSheetOpen(true)}
+                  className="h-9 sm:px-4 rounded-full text-xs font-medium bg-card border border-border text-foreground hover:bg-muted/60 transition inline-flex items-center justify-center gap-1 px-2"
+                >
+                  <MoreHorizontal className="w-3.5 h-3.5" />
+                  <span>More</span>
+                </button>
               </div>
-              <Progress value={Math.min(100, pct)} className={over ? "bg-destructive/20" : ""} />
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Spent: ₦{spent.toLocaleString()}</span>
-                <span className="text-muted-foreground">Budget: ₦{budget.toLocaleString()}</span>
-                <span className={`font-semibold ${over ? "text-destructive" : "text-primary"}`}>
-                  {over ? `Over by ₦${Math.abs(remaining).toLocaleString()}` : `Remaining: ₦${remaining.toLocaleString()}`}
-                </span>
+
+              {moreSheetOpen && (
+                <div
+                  className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/45 backdrop-blur-[2px]"
+                  onClick={() => setMoreSheetOpen(false)}
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full sm:max-w-[440px] max-h-[82dvh] bg-background rounded-t-[24px] sm:rounded-[24px] shadow-2xl flex flex-col overflow-hidden border border-border"
+                  >
+                    <div className="relative flex items-center justify-center pt-3 pb-1">
+                      <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
+                      <button
+                        type="button"
+                        onClick={() => setMoreSheetOpen(false)}
+                        aria-label="Close More tabs"
+                        className="absolute right-4 top-2.5 w-7 h-7 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div className="overflow-y-auto px-4 pt-2 pb-6 space-y-5">
+                      {groups.map((groupName) => {
+                        const items = swappableTabs.filter((t) => t.group === groupName && t.id !== slot3Meta.id);
+                        if (items.length === 0) return null;
+                        return (
+                          <div key={groupName} className="space-y-2.5">
+                            <p className="text-xs font-medium text-muted-foreground">{groupName}</p>
+                            <div className="grid grid-cols-3 gap-2.5">
+                              {items.map((tab) => {
+                                const Icon = tab.icon;
+                                return (
+                                  <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => {
+                                      navigateDetailTab(tab.id);
+                                      setMoreSheetOpen(false);
+                                    }}
+                                    className="flex flex-col items-center gap-1.5 group"
+                                  >
+                                    <div className="w-full h-16 rounded-2xl bg-muted/70 group-hover:bg-primary/10 flex items-center justify-center transition">
+                                      <Icon className="w-5 h-5 text-foreground group-hover:text-primary" />
+                                    </div>
+                                    <span className="text-[11px] font-semibold text-center leading-tight">
+                                      {tab.label}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          );
+        })()}
+
+        <TabsContent value="overview" className="space-y-4">
+          <WithdrawalWarning logs={careLogs} />
+
+          {batchData.availability_status === "pending" && (() => {
+            const overdue = batchData.expected_arrival_date && new Date(batchData.expected_arrival_date) < new Date(new Date().toDateString());
+            const daysLate = overdue
+              ? Math.floor((Date.now() - new Date(batchData.expected_arrival_date).getTime()) / 864e5)
+              : 0;
+            return (
+              <Card className={`rounded-[22px] ${overdue ? "border-destructive/60 bg-destructive/5" : "border-amber-500/50 bg-amber-500/5"}`}>
+                <CardContent className="p-4 space-y-3">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1 flex-wrap">
+                        <Badge variant="outline" className={overdue ? "border-destructive text-destructive" : "border-amber-500 text-amber-700 dark:text-amber-400"}>
+                          {overdue ? `⏰ Overdue ${daysLate}d` : "Stock Pending"}
+                        </Badge>
+                        <p className="font-semibold text-sm">
+                          {overdue ? "Expected stock has not arrived yet" : "Awaiting stock arrival"}
+                        </p>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Age is frozen at 0 until you confirm the stock is on hand.
+                        {batchData.expected_source && <> Expected from <b>{batchData.expected_source}</b>.</>}
+                        {batchData.expected_arrival_date && <> Due <b>{new Date(batchData.expected_arrival_date).toLocaleDateString()}</b>.</>}
+                        {batchData.expected_cost_per_unit && <> Est. ₦{Number(batchData.expected_cost_per_unit).toLocaleString()}/unit.</>}
+                      </p>
+                    </div>
+                    <Button size="sm" className="rounded-xl" onClick={() => setShowConfirmAvailable(true)}>
+                      ✅ Mark Stock Available
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })()}
+
+          {fcrDue && (
+            <Card className="rounded-[22px] border-amber-500/40 bg-amber-500/5">
+              <CardContent className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p className="text-xs">
+                  <b>Weekly feeding check due.</b>{" "}
+                  {fcrLastDate ? `Last FCR entry was ${fcrLastDate}.` : "No FCR entry recorded for this batch yet."}{" "}
+                  Record sample weights and feed used to keep FCR tracking accurate.
+                </p>
+                <Button size="sm" className="rounded-xl shrink-0" onClick={() => navigateDetailTab("fcr")}>Record FCR now</Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Modern Summary Metrics */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+              <p className="text-lg font-bold">{batchData.current_quantity}</p>
+              <p className="text-[11px] text-muted-foreground">Current Count</p>
+            </div>
+            <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+              <p className="text-lg font-bold">{batchData.age_weeks} wks</p>
+              <p className="text-[11px] text-muted-foreground">Age</p>
+            </div>
+            <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+              <p className="text-lg font-bold text-destructive">{totalMortality}</p>
+              <p className="text-[11px] text-muted-foreground">Deaths</p>
+            </div>
+            <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+              <p className="text-lg font-bold text-amber-600">₦{totalInvestment.toLocaleString()}</p>
+              <p className="text-[11px] text-muted-foreground">Total Spent</p>
+            </div>
+            <div className="col-span-2 md:col-span-1 rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+              <p className="text-lg font-bold">{currentWeekTemplates.length}</p>
+              <p className="text-[11px] text-muted-foreground">Due This Week</p>
+            </div>
+          </div>
+
+          {/* Budget widget */}
+          {Number(batchData.budget || 0) > 0 && (() => {
+            const budget = Number(batchData.budget || 0);
+            const spent = totalExpenses;
+            const remaining = budget - spent;
+            const pct = budget > 0 ? Math.min(100, (spent / budget) * 100) : 0;
+            const over = remaining < 0;
+            return (
+              <Card className={`rounded-[22px] ${over ? "border-destructive/50 bg-destructive/5" : "border-primary/30 bg-primary/5"}`}>
+                <CardContent className="p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Wallet className={`h-4 w-4 ${over ? "text-destructive" : "text-primary"}`} />
+                      <p className="font-semibold text-sm">Batch Budget</p>
+                    </div>
+                    <Badge variant={over ? "destructive" : "secondary"} className="text-xs">
+                      {pct.toFixed(0)}% used
+                    </Badge>
+                  </div>
+                  <Progress value={Math.min(100, pct)} className={over ? "bg-destructive/20" : ""} />
+                  <div className="flex items-center justify-between text-xs flex-wrap gap-1">
+                    <span className="text-muted-foreground">Spent: ₦{spent.toLocaleString()}</span>
+                    <span className="text-muted-foreground">Budget: ₦{budget.toLocaleString()}</span>
+                    <span className={`font-semibold ${over ? "text-destructive" : "text-primary"}`}>
+                      {over ? `Over by ₦${Math.abs(remaining).toLocaleString()}` : `Remaining: ₦${remaining.toLocaleString()}`}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })()}
+
+          {/* Production Cycle Card */}
+          <Card className={`rounded-[22px] ${cycleOverdue ? "border-destructive/60 bg-destructive/5" : "border-primary/30 bg-primary/5"}`}>
+            <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-semibold text-sm">
+                  {cycleClosed ? "Production cycle closed" : cycleOverdue ? "Production cycle is due for closure" : "Production cycle"}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {cycleClosed
+                    ? "View and download the submitted closing report."
+                    : weeksToRaise !== null
+                      ? `Planned for ${weeksToRaise} weeks • Current age ${currentAgeWeeks} weeks`
+                      : "You can close this batch whenever its production cycle is complete."}
+                </p>
+              </div>
+              <div className="flex gap-2 flex-wrap w-full sm:w-auto">
+                <Button
+                  size="sm"
+                  className="w-full shrink-0 sm:w-auto rounded-xl"
+                  variant={cycleClosed ? "outline" : cycleOverdue ? "destructive" : "default"}
+                  onClick={() => setShowClosure(true)}
+                >
+                  {cycleClosed ? "View closure report" : "Close production"}
+                </Button>
+                {cycleClosed && (
+                  <Button
+                    size="sm"
+                    className="w-full shrink-0 sm:w-auto rounded-xl"
+                    variant="outline"
+                    onClick={handleReopenClick}
+                  >
+                    <Unlock className="h-4 w-4 mr-1 text-primary" /> Reopen Production
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>
-        );
-      })()}
 
-      {/* Partner details */}
-      {partnerLink && partnerLink.partners && (
-        <Card className="border-primary/30 bg-gradient-to-br from-primary/5 to-transparent">
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <div className="h-10 w-10 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
-                <Handshake className="h-5 w-5 text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className="font-semibold text-sm">{partnerLink.partners.profiles?.name}</p>
-                  <Badge variant="secondary" className="text-xs">Investment Partner</Badge>
+          {/* Partner details */}
+          {partnerLink && partnerLink.partners && (
+            <Card className="rounded-[22px] border-primary/30 bg-gradient-to-br from-primary/5 to-transparent">
+              <CardContent className="p-4">
+                <div className="flex items-start gap-3">
+                  <div className="h-10 w-10 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
+                    <Handshake className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-semibold text-sm">{partnerLink.partners.profiles?.name}</p>
+                      <Badge variant="secondary" className="text-xs">Investment Partner</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate">{partnerLink.partners.profiles?.email}</p>
+                    {partnerLink.partners.phone && (
+                      <p className="text-xs text-muted-foreground">📞 {partnerLink.partners.phone}</p>
+                    )}
+                    <div className="flex gap-2 mt-2 flex-wrap">
+                      <Badge variant="outline" className="text-xs">Ownership: {partnerLink.share_percentage}%</Badge>
+                      <Badge variant="outline" className="text-xs">Profit Share: {partnerLink.profit_share_percentage ?? partnerLink.share_percentage}%</Badge>
+                      <Badge variant="outline" className="text-xs">Invested: ₦{Number(partnerLink.investment_amount).toLocaleString()}</Badge>
+                    </div>
+                  </div>
                 </div>
-                <p className="text-xs text-muted-foreground truncate">{partnerLink.partners.profiles?.email}</p>
-                {partnerLink.partners.phone && (
-                  <p className="text-xs text-muted-foreground">📞 {partnerLink.partners.phone}</p>
-                )}
-                <div className="flex gap-2 mt-2 flex-wrap">
-                  <Badge variant="outline" className="text-xs">Ownership: {partnerLink.share_percentage}%</Badge>
-                  <Badge variant="outline" className="text-xs">Profit Share: {partnerLink.profit_share_percentage ?? partnerLink.share_percentage}%</Badge>
-                  <Badge variant="outline" className="text-xs">Invested: ₦{Number(partnerLink.investment_amount).toLocaleString()}</Badge>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Profit Share Summary (partnered batches only) */}
-      {partnerLink && (
-        <PartnerProfitShareWidget
-          partnerLink={partnerLink}
-          totalRevenue={0}
-          totalCost={totalInvestment}
-        />
-      )}
-
-      <BatchFinancialsCard batchId={batch.id} />
-      <BatchProjectionCard batchId={batch.id} batch={batchData} isAdmin={true} />
-
-      {fcrDue && activeTab !== "fcr" && (
-        <Card className="border-amber-500/40 bg-amber-500/5">
-          <CardContent className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <p className="text-xs">
-              <b>Weekly feeding check due.</b>{" "}
-              {fcrLastDate ? `Last FCR entry was ${fcrLastDate}.` : "No FCR entry recorded for this batch yet."}{" "}
-              Record sample weights and feed used to keep FCR tracking accurate.
-            </p>
-            <Button size="sm" onClick={() => setActiveTab("fcr")}>Record FCR now</Button>
-          </CardContent>
-        </Card>
-      )}
-
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-
-        <TabsList className="w-full flex-wrap h-auto">
-          <TabsTrigger value="schedule" className="text-xs">📋 Schedule</TabsTrigger>
-          <TabsTrigger value="logs" className="text-xs">📝 Care Logs</TabsTrigger>
-          <TabsTrigger value="mortality" className="text-xs">💀 Mortality ({totalMortality})</TabsTrigger>
-          <TabsTrigger value="expenses" className="text-xs">💰 Expenses</TabsTrigger>
-          <TabsTrigger value="sales" className="text-xs">💵 Sales</TabsTrigger>
-          <TabsTrigger value="fcr" className="text-xs">⚖️ FCR & Feeding</TabsTrigger>
-          {batchData.species === "chicken" && batchData.species_type === "layer" && (
-            <>
-              <TabsTrigger value="eggs" className="text-xs">🥚 Egg Production</TabsTrigger>
-              <TabsTrigger value="feedprofit" className="text-xs">🌾 Feed & Profit</TabsTrigger>
-            </>
+              </CardContent>
+            </Card>
           )}
-          <TabsTrigger value="analytics" className="text-xs">📊 Analytics</TabsTrigger>
-          <TabsTrigger value="water" className="text-xs">Water</TabsTrigger>
-          <TabsTrigger value="documents" className="text-xs">Documents</TabsTrigger>
-          <TabsTrigger value="whatif" className="text-xs">What-if Profit</TabsTrigger>
-          <TabsTrigger value="trace" className="text-xs">Batch QR</TabsTrigger>
-          <TabsTrigger value="timeline" className="text-xs">🕘 Timeline</TabsTrigger>
-          <TabsTrigger value="ai" className="text-xs">✨ AI</TabsTrigger>
-          <TabsTrigger value="info" className="text-xs">ℹ️ Details</TabsTrigger>
-        </TabsList>
+
+          {partnerLink && (
+            <PartnerProfitShareWidget
+              partnerLink={partnerLink}
+              totalRevenue={0}
+              totalCost={totalInvestment}
+            />
+          )}
+
+          <BatchFinancialsCard batchId={batch.id} />
+          <BatchProjectionCard batchId={batch.id} batch={batchData} isAdmin={true} />
+        </TabsContent>
+
         <TabsContent value="sales" className="space-y-3">
           <BatchSalesTab batch={batchData} onChange={refreshBatch} />
         </TabsContent>
@@ -955,86 +1113,105 @@ const BatchDetailView = ({ batch, onBack }: Props) => {
         </TabsContent>
 
         {/* ===== EXPENSES TAB ===== */}
-        <TabsContent value="expenses" className="space-y-3">
-          <div className="flex justify-between items-center">
-            <h3 className="font-semibold text-sm">Batch Expenses</h3>
-            <Button size="sm" onClick={() => setShowAddExpense(true)}>
+        <TabsContent value="expenses" className="space-y-4">
+          <div className="flex justify-between items-center gap-2">
+            <div>
+              <h3 className="font-semibold text-base">Batch Expenses</h3>
+              <p className="text-xs text-muted-foreground">{expenses.length} recorded expense(s)</p>
+            </div>
+            <Button size="sm" className="rounded-xl h-9" onClick={() => setShowAddExpense(true)}>
               <Plus className="h-4 w-4 mr-1" /> Add Expense
             </Button>
           </div>
 
           {/* Expense summary */}
-          <div className="grid grid-cols-3 gap-3">
-            <Card className="border-l-4 border-l-primary">
-              <CardContent className="p-3 text-center">
-                <p className="text-lg font-bold">₦{purchaseCost.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground">Purchase Cost</p>
-              </CardContent>
-            </Card>
-            <Card className="border-l-4 border-l-amber-500">
-              <CardContent className="p-3 text-center">
-                <p className="text-lg font-bold text-amber-600">₦{totalExpenses.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground">Other Expenses</p>
-              </CardContent>
-            </Card>
-            <Card className="border-l-4 border-l-destructive">
-              <CardContent className="p-3 text-center">
-                <p className="text-lg font-bold">₦{totalInvestment.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground">Total Investment</p>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+              <p className="text-base sm:text-lg font-bold">₦{purchaseCost.toLocaleString()}</p>
+              <p className="text-[11px] text-muted-foreground">Purchase Cost</p>
+            </div>
+            <div className="rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+              <p className="text-base sm:text-lg font-bold text-amber-600">₦{totalExpenses.toLocaleString()}</p>
+              <p className="text-[11px] text-muted-foreground">Other Expenses</p>
+            </div>
+            <div className="col-span-2 sm:col-span-1 rounded-[22px] bg-muted/50 dark:bg-card border border-border p-3.5 text-center">
+              <p className="text-base sm:text-lg font-bold text-primary">₦{totalInvestment.toLocaleString()}</p>
+              <p className="text-[11px] text-muted-foreground">Total Investment</p>
+            </div>
           </div>
 
           {/* Cost per bird */}
           {batchData.current_quantity > 0 && (
-            <Card className="bg-muted/30">
-              <CardContent className="p-3 flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Cost per animal (alive)</span>
-                <span className="font-bold text-primary">
-                  ₦{Math.round(totalInvestment / batchData.current_quantity).toLocaleString()}
-                </span>
-              </CardContent>
-            </Card>
+            <div className="rounded-2xl bg-primary/5 border border-primary/20 px-4 py-3 flex items-center justify-between">
+              <span className="text-xs sm:text-sm text-muted-foreground">Cost per animal (alive)</span>
+              <span className="font-bold text-primary text-sm sm:text-base">
+                ₦{Math.round(totalInvestment / batchData.current_quantity).toLocaleString()}
+              </span>
+            </div>
           )}
 
           {isAdmin && partnerLink && <PartnerExpenseBreakdown expenses={expenses} />}
 
-
           {expenses.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
+            <Card className="rounded-[22px]">
+              <CardContent className="py-10 text-center text-muted-foreground">
                 <DollarSign className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                <p>No additional expenses recorded yet</p>
+                <p className="text-sm font-medium">No additional expenses recorded yet</p>
                 <p className="text-xs mt-1">Record feed costs, medications, veterinary visits, etc.</p>
               </CardContent>
             </Card>
           ) : (
-            <Card>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead className="hidden sm:table-cell">Description</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {expenses.map((e: any) => (
-                      <TableRow key={e.id}>
-                        <TableCell className="text-sm">{new Date(e.date).toLocaleDateString()}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="text-xs">{e.expense_type}</Badge>
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground hidden sm:table-cell max-w-[200px] truncate">
-                          {e.description || "-"}
-                        </TableCell>
-                        <TableCell className="text-right font-semibold">₦{Number(e.amount).toLocaleString()}</TableCell>
+            <Card className="rounded-[22px] overflow-hidden">
+              <CardContent className="px-3 sm:px-6 py-4 space-y-3">
+                {/* Mobile Card List */}
+                <div className="space-y-2.5 md:hidden">
+                  {pagedExpenses.map((e: any) => (
+                    <div key={e.id} className="rounded-2xl bg-muted/40 border border-border/70 p-3 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant="outline" className="text-[11px] rounded-full">{e.expense_type}</Badge>
+                        <span className="text-sm font-bold">₦{Number(e.amount).toLocaleString()}</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(e.date).toLocaleDateString()} {e.description ? `• ${e.description}` : ""}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {pagedExpenses.map((e: any) => (
+                        <TableRow key={e.id}>
+                          <TableCell className="text-sm">{new Date(e.date).toLocaleDateString()}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="text-xs">{e.expense_type}</Badge>
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground max-w-[260px] truncate">
+                            {e.description || "-"}
+                          </TableCell>
+                          <TableCell className="text-right font-semibold">₦{Number(e.amount).toLocaleString()}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <PaginationControls
+                  currentPage={expensePage}
+                  totalPages={expenseTotalPages}
+                  onPageChange={goToExpensePage}
+                  getPageNumbers={getExpensePageNumbers}
+                />
               </CardContent>
             </Card>
           )}
@@ -1152,44 +1329,52 @@ const BatchDetailView = ({ batch, onBack }: Props) => {
 
       {/* Add Expense Dialog */}
       <Dialog open={showAddExpense} onOpenChange={setShowAddExpense}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5" /> Record Batch Expense
+        <DialogContent className="max-w-md p-0 gap-0 rounded-[24px] overflow-hidden">
+          <DialogHeader className="px-5 py-4 border-b bg-muted/30">
+            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+              <DollarSign className="h-4 w-4 text-primary" /> Record Batch Expense
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>Expense Type</Label>
-              <Select value={expenseType} onValueChange={setExpenseType}>
-                <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Feed">Feed</SelectItem>
-                  <SelectItem value="Medication">Medication</SelectItem>
-                  <SelectItem value="Vaccination">Vaccination</SelectItem>
-                  <SelectItem value="Veterinary">Veterinary Visit</SelectItem>
-                  <SelectItem value="Housing">Housing/Equipment</SelectItem>
-                  <SelectItem value="Labor">Labor</SelectItem>
-                  <SelectItem value="Transport">Transport</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+          <div className="p-5 space-y-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Expense Type *</Label>
+              <div className="grid grid-cols-4 gap-1.5">
+                {["Feed", "Medication", "Vaccination", "Veterinary", "Housing", "Labor", "Transport", "Other"].map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setExpenseType(t)}
+                    className={`h-8 rounded-xl border text-[11px] font-medium transition ${
+                      expenseType === t
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-muted/40 text-foreground hover:bg-muted/70"
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div>
-              <Label>Amount (₦)</Label>
-              <Input type="number" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} placeholder="e.g. 5000" />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Amount (₦) *</Label>
+                <Input className="rounded-xl h-10" type="number" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} placeholder="e.g. 5000" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Date *</Label>
+                <Input className="rounded-xl h-10" type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} />
+              </div>
             </div>
-            <div>
-              <Label>Date</Label>
-              <Input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} />
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Description (optional)</Label>
+              <Textarea className="rounded-xl min-h-[72px]" value={expenseDescription} onChange={(e) => setExpenseDescription(e.target.value)} placeholder="Details about this expense..." />
             </div>
-            <div>
-              <Label>Description (optional)</Label>
-              <Textarea value={expenseDescription} onChange={(e) => setExpenseDescription(e.target.value)} placeholder="Details about this expense..." />
+            <div className="flex justify-end gap-2 pt-1">
+              <Button type="button" variant="outline" className="rounded-xl" onClick={() => setShowAddExpense(false)}>Cancel</Button>
+              <Button onClick={handleAddExpense} disabled={addingExpense || !expenseType || !expenseAmount} className="rounded-xl px-5">
+                {addingExpense ? "Recording..." : "Record Expense"}
+              </Button>
             </div>
-            <Button onClick={handleAddExpense} disabled={addingExpense || !expenseType || !expenseAmount} className="w-full">
-              {addingExpense ? "Recording..." : "Record Expense"}
-            </Button>
           </div>
         </DialogContent>
       </Dialog>

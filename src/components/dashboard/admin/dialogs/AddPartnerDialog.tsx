@@ -39,17 +39,28 @@ const AddPartnerDialog = ({ open, onOpenChange, onSuccess }: Props) => {
     }
     setLoading(true);
     try {
+      const selectedBranchId = branchId === "none" ? null : branchId;
       const { data, error } = await supabase.functions.invoke("create-partner", {
         body: {
           name: name.trim(),
           email: email.trim().toLowerCase(),
           phone: phone.trim() || null,
           notes: notes.trim() || null,
-          branch_id: branchId === "none" ? null : branchId,
+          branch_id: selectedBranchId,
         },
       });
       if (error || (data as any)?.error) {
         throw new Error(error?.message || (data as any)?.error || "Failed to create partner");
+      }
+      if ((data as any)?.user_id) {
+        await supabase
+          .from("profiles")
+          .update({
+            role: "partner" as any,
+            branch_id: selectedBranchId,
+            phone: phone.trim() || null,
+          })
+          .eq("id", (data as any).user_id);
       }
       toast.success("Partner created — login details emailed");
       reset();
