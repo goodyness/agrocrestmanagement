@@ -188,7 +188,7 @@ BEGIN
     'batch_egg_prices',
     'batch_feed_intake',
     'batch_fcr_records',
-    'batch_water_intake',
+    'batch_water_records',
     'batch_sales',
     'batch_documents',
     'batch_projections',
@@ -236,11 +236,10 @@ BEGIN
     'batch_egg_production',
     'batch_feed_intake',
     'batch_fcr_records',
-    'batch_water_intake',
+    'batch_water_records',
     'livestock_care_logs',
     'mortality_records',
-    'miscellaneous_expenses',
-    'batch_documents'
+    'miscellaneous_expenses'
   ] LOOP
     IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = tbl) THEN
       EXECUTE format('DROP POLICY IF EXISTS manager_insert_granted_batch_rows ON public.%I', tbl);
@@ -255,25 +254,60 @@ BEGIN
       );
     END IF;
   END LOOP;
+
+  -- 5. Dedicated INSERT policies for batch_documents enforcing uploaded_by & folder prefix
+  IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = 'batch_documents') THEN
+    DROP POLICY IF EXISTS manager_insert_granted_batch_rows ON public.batch_documents;
+    DROP POLICY IF EXISTS manager_insert_granted_batch_documents ON public.batch_documents;
+    CREATE POLICY manager_insert_granted_batch_documents
+      ON public.batch_documents
+      FOR INSERT TO authenticated
+      WITH CHECK (
+        public.manager_has_batch_detail_grant(batch_id)
+        AND uploaded_by = auth.uid()
+        AND file_path LIKE (batch_id::text || '/%')
+      );
+
+    DROP POLICY IF EXISTS manager_no_insert ON public.batch_documents;
+    CREATE POLICY manager_no_insert
+      ON public.batch_documents
+      AS RESTRICTIVE FOR INSERT TO authenticated
+      WITH CHECK (
+        NOT public.is_farm_manager()
+        OR (
+          public.manager_has_batch_detail_grant(batch_id)
+          AND uploaded_by = auth.uid()
+          AND file_path LIKE (batch_id::text || '/%')
+        )
+      );
+  END IF;
 END $$;
 
--- Allow managers with a batch grant to upload mortality photos & batch documents
+-- Ensure on_mortality_update_census trigger runs with SECURITY DEFINER so granted managers
+-- can insert mortality_records without direct UPDATE permission on livestock_census.
+ALTER FUNCTION public.update_livestock_census() SECURITY DEFINER;
+ALTER FUNCTION public.update_livestock_census() SET search_path = public;
+
+-- Allow managers with a batch grant to upload mortality evidence photos (owner-verified)
 DROP POLICY IF EXISTS manager_mortality_photos_insert ON storage.objects;
 CREATE POLICY manager_mortality_photos_insert
   ON storage.objects
   FOR INSERT TO authenticated
   WITH CHECK (
-    bucket_id = 'mortality-photos'
+    bucket_id = 'evidence-photos'
+    AND owner_id = (select auth.uid()::text)
     AND public.manager_has_any_batch_grant()
   );
 
+-- Scope batch-documents storage reads & uploads strictly to folders of granted batches
 DROP POLICY IF EXISTS manager_batch_documents_select ON storage.objects;
 CREATE POLICY manager_batch_documents_select
   ON storage.objects
   FOR SELECT TO authenticated
   USING (
     bucket_id = 'batch-documents'
-    AND public.manager_has_any_batch_grant()
+    AND split_part(storage.objects.name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    AND public.manager_has_batch_detail_grant(split_part(storage.objects.name, '/', 1)::uuid)
   );
 
 DROP POLICY IF EXISTS manager_batch_documents_insert ON storage.objects;
@@ -282,5 +316,7 @@ CREATE POLICY manager_batch_documents_insert
   FOR INSERT TO authenticated
   WITH CHECK (
     bucket_id = 'batch-documents'
-    AND public.manager_has_any_batch_grant()
+    AND owner_id = (select auth.uid()::text)
+    AND split_part(storage.objects.name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    AND public.manager_has_batch_detail_grant(split_part(storage.objects.name, '/', 1)::uuid)
   );
