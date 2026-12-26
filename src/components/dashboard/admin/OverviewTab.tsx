@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Sprout, TrendingUp, AlertCircle, DollarSign, Package, ChevronDown, ChevronUp } from "lucide-react";
+import { Sprout, TrendingUp, AlertCircle, DollarSign, Package, ChevronDown, ChevronUp, MessageCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { buildDailyFarmPulseWhatsAppText, buildWhatsAppUrl } from "@/lib/whatsappShare";
 import FeedAnalyticsWidget from "./FeedAnalyticsWidget";
 import AnomalyAlertsWidget from "./AnomalyAlertsWidget";
 import BatchMilestoneAlerts from "./BatchMilestoneAlerts";
@@ -121,13 +123,34 @@ const OverviewTab = () => {
         </>
       )}
 
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-primary">
-          {currentBranchId ? "Branch Overview" : "Farm Overview"}
-        </h2>
-        <p className="text-xs sm:text-sm text-muted-foreground">
-          {currentBranchId ? "Live metrics for the selected branch." : "Key farm metrics and performance indicators."}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight text-primary">
+            {currentBranchId ? "Branch Overview" : "Farm Overview"}
+          </h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            {currentBranchId ? "Live metrics for the selected branch." : "Key farm metrics and performance indicators."}
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          className="rounded-full h-8 text-xs border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
+          onClick={() => {
+            const msg = buildDailyFarmPulseWhatsAppText({
+              scopeLabel: branchLocation || "All Branches",
+              totalLivestock: stats.totalLivestock,
+              todayProduction: stats.todayProduction,
+              todayMortality: stats.todayMortality,
+              todaySales: stats.todaySales,
+              todayExpenses: stats.todayExpenses,
+              weekProfit: stats.weekProfit,
+            });
+            window.open(buildWhatsAppUrl(msg), "_blank", "noopener,noreferrer");
+          }}
+        >
+          <MessageCircle className="h-3.5 w-3.5 mr-1.5" /> Share Daily Pulse
+        </Button>
       </div>
 
       {/* 2x2 Mobile / 4-Col Desktop KPI Cards */}

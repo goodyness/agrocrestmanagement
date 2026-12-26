@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Session, User } from "@supabase/supabase-js";
-import AdminDashboard from "@/components/dashboard/AdminDashboard";
-import WorkerDashboard from "@/components/dashboard/WorkerDashboard";
-import PartnerDashboard from "@/components/dashboard/PartnerDashboard";
-import FarmManagerDashboard from "@/components/dashboard/FarmManagerDashboard";
 import SuspensionOverlay from "@/components/dashboard/SuspensionOverlay";
+
+const AdminDashboard = lazy(() => import("@/components/dashboard/AdminDashboard"));
+const WorkerDashboard = lazy(() => import("@/components/dashboard/WorkerDashboard"));
+const PartnerDashboard = lazy(() => import("@/components/dashboard/PartnerDashboard"));
+const FarmManagerDashboard = lazy(() => import("@/components/dashboard/FarmManagerDashboard"));
 
 interface UserProfile {
   role: string;
@@ -96,19 +97,28 @@ const Dashboard = () => {
     );
   }
 
-  if (userProfile?.role === "farm_manager") {
-    return <FarmManagerDashboard user={user} />;
-  }
+  const dashboardFallback = (
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mx-auto"></div>
+        <p className="mt-3 text-sm text-muted-foreground">Loading dashboard…</p>
+      </div>
+    </div>
+  );
 
-  if (userProfile?.role === "admin") {
-    return <AdminDashboard user={user} />;
-  }
-
-  if (userProfile?.role === "partner") {
-    return <PartnerDashboard user={user} />;
-  }
-
-  return <WorkerDashboard user={user} />;
+  return (
+    <Suspense fallback={dashboardFallback}>
+      {userProfile?.role === "farm_manager" ? (
+        <FarmManagerDashboard user={user} />
+      ) : userProfile?.role === "admin" ? (
+        <AdminDashboard user={user} />
+      ) : userProfile?.role === "partner" ? (
+        <PartnerDashboard user={user} />
+      ) : (
+        <WorkerDashboard user={user} />
+      )}
+    </Suspense>
+  );
 };
 
 export default Dashboard;

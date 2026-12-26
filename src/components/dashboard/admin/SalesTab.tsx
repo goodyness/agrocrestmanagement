@@ -19,7 +19,9 @@ import {
   DollarSign,
   CheckCircle2,
   Clock,
+  MessageCircle,
 } from "lucide-react";
+import { buildSaleReceiptWhatsAppText, buildWhatsAppUrl } from "@/lib/whatsappShare";
 import UpdatePaymentDialog from "./dialogs/UpdatePaymentDialog";
 import PendingPaymentsDialog from "./dialogs/PendingPaymentsDialog";
 import PaginationControls from "@/components/PaginationControls";
@@ -457,6 +459,28 @@ const SalesTab = () => {
                         {getDeliveryBadge(record.delivery_status)}
                       </div>
                       <div className="flex items-center gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 w-7 p-0 rounded-full text-emerald-600"
+                          title="Send receipt on WhatsApp"
+                          aria-label="Send receipt on WhatsApp"
+                          onClick={() => {
+                            const msg = buildSaleReceiptWhatsAppText({
+                              date: format(new Date(record.date), "dd MMM yyyy"),
+                              productName: record.product_name,
+                              quantity: record.quantity,
+                              unit: record.unit,
+                              totalAmount: Number(record.total_amount),
+                              amountPaid: Number(record.amount_paid || 0),
+                              paymentStatus: record.payment_status,
+                              buyerName: record.customers?.name || record.buyer_name,
+                            });
+                            window.open(buildWhatsAppUrl(msg), "_blank", "noopener,noreferrer");
+                          }}
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                        </Button>
                         <Button size="sm" variant="outline" className="h-7 px-2.5 text-[11px] rounded-full" onClick={() => handleUpdatePayment(record)}>
                           <CreditCard className="h-3 w-3 mr-1" />
                           Pay
@@ -515,6 +539,27 @@ const SalesTab = () => {
                         <TableCell>{record.profiles?.name || "Unknown"}</TableCell>
                         <TableCell>
                           <div className="flex gap-1">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-emerald-600"
+                              title="Send receipt on WhatsApp"
+                              onClick={() => {
+                                const msg = buildSaleReceiptWhatsAppText({
+                                  date: format(new Date(record.date), "dd MMM yyyy"),
+                                  productName: record.product_name,
+                                  quantity: record.quantity,
+                                  unit: record.unit,
+                                  totalAmount: Number(record.total_amount),
+                                  amountPaid: Number(record.amount_paid || 0),
+                                  paymentStatus: record.payment_status,
+                                  buyerName: record.customers?.name || record.buyer_name,
+                                });
+                                window.open(buildWhatsAppUrl(msg), "_blank", "noopener,noreferrer");
+                              }}
+                            >
+                              <MessageCircle className="h-4 w-4" />
+                            </Button>
                             <Button size="sm" variant="ghost" onClick={() => handleUpdatePayment(record)} title="Update payment">
                               <CreditCard className="h-4 w-4" />
                             </Button>

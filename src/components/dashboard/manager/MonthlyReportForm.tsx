@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AlertCircle, ImagePlus, Loader2, Mic, Moon, Square, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { clearFormDraft, loadFormDraft, saveFormDraft } from '@/lib/formDraft';
 import {
   daysInReportMonth,
   formatReportMonth,
@@ -45,13 +46,35 @@ const emptyExpenses: ExpenseBreakdownDraft = {
 export default function MonthlyReportForm({ userId, managerName = 'Farm Manager', reportMonth, onSubmitted }: Props) {
   const qc = useQueryClient();
   const periodDays = daysInReportMonth(reportMonth);
-  const [cratesProduced, setCratesProduced] = useState('');
-  const [totalSales, setTotalSales] = useState('');
-  const [totalExpenses, setTotalExpenses] = useState('');
-  const [expectedProfit, setExpectedProfit] = useState('');
+  const draftKey = `agrocrest_draft_monthly_report_${userId}_${reportMonth}`;
+  const initialDraft = loadFormDraft(draftKey, {
+    cratesProduced: '',
+    totalSales: '',
+    totalExpenses: '',
+    expectedProfit: '',
+    observations: '',
+    additionalNotes: '',
+  });
+  const [cratesProduced, setCratesProduced] = useState(initialDraft.cratesProduced);
+  const [totalSales, setTotalSales] = useState(initialDraft.totalSales);
+  const [totalExpenses, setTotalExpenses] = useState(initialDraft.totalExpenses);
+  const [expectedProfit, setExpectedProfit] = useState(initialDraft.expectedProfit);
   const [profitEdited, setProfitEdited] = useState(false);
-  const [observations, setObservations] = useState('');
-  const [additionalNotes, setAdditionalNotes] = useState('');
+  const [observations, setObservations] = useState(initialDraft.observations);
+  const [additionalNotes, setAdditionalNotes] = useState(initialDraft.additionalNotes);
+
+  useEffect(() => {
+    if (cratesProduced || totalSales || totalExpenses || observations || additionalNotes) {
+      saveFormDraft(draftKey, {
+        cratesProduced,
+        totalSales,
+        totalExpenses,
+        expectedProfit,
+        observations,
+        additionalNotes,
+      });
+    }
+  }, [draftKey, cratesProduced, totalSales, totalExpenses, expectedProfit, observations, additionalNotes]);
   const [useExpenseBreakdown, setUseExpenseBreakdown] = useState(false);
   const [expenseDraft, setExpenseDraft] = useState<ExpenseBreakdownDraft>(emptyExpenses);
   const [useSalesBreakdown, setUseSalesBreakdown] = useState(false);
@@ -248,6 +271,7 @@ export default function MonthlyReportForm({ userId, managerName = 'Farm Manager'
       return { emailSent: !mailErr && Boolean(mailData?.success) };
     },
     onSuccess: (res) => {
+      clearFormDraft(draftKey);
       photos.forEach(p => URL.revokeObjectURL(p.preview));
       setPhotos([]);
       clearAudio();

@@ -695,7 +695,61 @@ const CustomersTab = () => {
                 No purchase history yet
               </p>
             ) : (
-              <div className="overflow-x-auto"><Table>
+              <div className="space-y-3">
+                {/* Mobile Purchase Cards */}
+                <div className="space-y-2.5 md:hidden">
+                  {customerSales.slice((historyPage - 1) * 15, historyPage * 15).map((sale) => {
+                    const due = outstanding(sale);
+                    const dueDate = new Date(Date.parse(sale.date) + (selectedCustomer.payment_terms_days ?? 14) * 86400000).toLocaleDateString();
+                    return (
+                      <div key={sale.id} className="rounded-2xl bg-muted/40 border border-border/70 p-3 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold truncate">{sale.product_name}</p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {new Date(sale.date).toLocaleDateString()} • {sale.quantity} {sale.unit}
+                            </p>
+                          </div>
+                          <span className="text-sm font-bold shrink-0">₦{Number(sale.total_amount).toLocaleString()}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-1.5">
+                            <Badge
+                              variant={
+                                sale.payment_status === "paid"
+                                  ? "default"
+                                  : sale.payment_status === "partial"
+                                    ? "secondary"
+                                    : "destructive"
+                              }
+                              className="text-[10px] rounded-full"
+                            >
+                              {sale.payment_status}
+                            </Badge>
+                            {due > 0 && (
+                              <span className="text-[11px] text-destructive font-medium">
+                                Bal: ₦{due.toLocaleString()} (due {dueDate})
+                              </span>
+                            )}
+                          </div>
+                          {due > 0 && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-7 text-xs rounded-full"
+                              onClick={() => { setPaymentSale(sale); setPaymentAmount(""); }}
+                            >
+                              Add payment
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto"><Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Date</TableHead>
@@ -739,7 +793,7 @@ const CustomersTab = () => {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>{customerSales.length > 15 && <div className="flex gap-3 justify-end mt-3"><Button variant="outline" disabled={historyPage===1} onClick={()=>setHistoryPage(historyPage-1)}>Previous</Button><span>{historyPage} / {Math.ceil(customerSales.length/15)}</span><Button variant="outline" disabled={historyPage*15>=customerSales.length} onClick={()=>setHistoryPage(historyPage+1)}>Next</Button></div>}</div>
+              </Table></div>{customerSales.length > 15 && <div className="flex gap-3 justify-end mt-3"><Button variant="outline" disabled={historyPage===1} onClick={()=>setHistoryPage(historyPage-1)}>Previous</Button><span>{historyPage} / {Math.ceil(customerSales.length/15)}</span><Button variant="outline" disabled={historyPage*15>=customerSales.length} onClick={()=>setHistoryPage(historyPage+1)}>Next</Button></div>}</div>
             )}
           </CardContent>
         </Card>

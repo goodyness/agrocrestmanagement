@@ -1,59 +1,62 @@
 import { User } from "@supabase/supabase-js";
-import { useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { LogOut, Sprout, BarChart3, UserCircle, AlertCircle, Home, Layers, Egg, Users, Sparkles, X, ArrowRight, DollarSign, Package, Syringe, Brush, Wrench, Scale, Boxes, Handshake, Truck, ClipboardCheck, UsersRound } from "lucide-react";
-import PartnersTab from "./admin/PartnersTab";
+import { LogOut, Sprout, BarChart3, UserCircle, AlertCircle, Home, Layers, Egg, Users, Sparkles, X, ArrowRight, DollarSign, Package, Syringe, Brush, Wrench, Scale, Boxes, Handshake, Truck, ClipboardCheck, UsersRound, Search, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import AdminSidebar, { AdminTabKey } from "./admin/AdminSidebar";
-import OverviewTab from "./admin/OverviewTab";
-import LivestockTab from "./admin/LivestockTab";
-import LivestockIntakeTab from "./admin/livestock/LivestockIntakeTab";
-import FeedTab from "./admin/FeedTab";
-import ProductionTab from "./admin/ProductionTab";
-import SalesTab from "./admin/SalesTab";
-import ExpensesTab from "./admin/ExpensesTab";
-import ActivityTab from "./admin/ActivityTab";
-import ReportsTab from "./admin/ReportsTab";
-import UsersTab from "./admin/UsersTab";
-import CostPerBirdAnalytics from "./admin/CostPerBirdAnalytics";
-import VaccinationTab from "./admin/VaccinationTab";
-import CleaningManagementTab from "./admin/CleaningManagementTab";
-import BalancingTab from "./admin/BalancingTab";
-import { HealthDashboard } from "./admin/HealthDashboard";
-import { NotesTab } from "./admin/NotesTab";
 import { BranchSelector } from "./BranchSelector";
 import { useBranch } from "@/contexts/BranchContext";
-import { WorkerBranchAssignment } from "./admin/WorkerBranchAssignment";
-import BranchManagementTab from "./admin/BranchManagementTab";
-import SuppliersTab from "./admin/SuppliersTab";
-import CustomersTab from "./admin/CustomersTab";
-import WorkerReviewsTab from "./admin/WorkerReviewsTab";
-import FinanceTab from "./admin/FinanceTab";
-import WorkerSalaryTab from "./admin/WorkerSalaryTab";
-import FarmClinicTab from "./admin/FarmClinicTab";
-import AiFarmAdvisorTab from "./admin/AiFarmAdvisorTab";
-import EggGradingTab from "./admin/EggGradingTab";
-import ProductionForecast from "./admin/ProductionForecast";
-import ProfitabilityHeatmap from "./admin/ProfitabilityHeatmap";
-import CustomerOrdersSection from "./admin/CustomerOrdersSection";
-import WeeklyReportButton from "./admin/WeeklyReportButton";
-import ExpectedStockTab from "./admin/ExpectedStockTab";
-import ExpectedProfitTab from "./admin/ExpectedProfitTab";
-import InventoryPlusTab from "./admin/InventoryPlusTab";
-import OperationsTab from "./admin/OperationsTab";
-import CrackedEggsTab from "./admin/CrackedEggsTab";
-import PartnerWithdrawalsTab from "./admin/PartnerWithdrawalsTab";
-import PartnerComplaintsTab from "./admin/PartnerComplaintsTab";
-import BatchComparisonTab from "./admin/BatchComparisonTab";
-import MortalityCauseAnalytics from "./admin/MortalityCauseAnalytics";
-import FeedRecipesTab from "./admin/FeedRecipesTab";
-import ProductionCalendarTab from "./admin/ProductionCalendarTab";
-import MarketTab from "./admin/MarketTab";
-import FarmManagersTab from "./admin/FarmManagersTab";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import AdminQuickJumpDialog from "./admin/AdminQuickJumpDialog";
+
+const PartnersTab = lazy(() => import("./admin/PartnersTab"));
+const OverviewTab = lazy(() => import("./admin/OverviewTab"));
+const LivestockTab = lazy(() => import("./admin/LivestockTab"));
+const LivestockIntakeTab = lazy(() => import("./admin/livestock/LivestockIntakeTab"));
+const FeedTab = lazy(() => import("./admin/FeedTab"));
+const ProductionTab = lazy(() => import("./admin/ProductionTab"));
+const SalesTab = lazy(() => import("./admin/SalesTab"));
+const ExpensesTab = lazy(() => import("./admin/ExpensesTab"));
+const ActivityTab = lazy(() => import("./admin/ActivityTab"));
+const ReportsTab = lazy(() => import("./admin/ReportsTab"));
+const UsersTab = lazy(() => import("./admin/UsersTab"));
+const CostPerBirdAnalytics = lazy(() => import("./admin/CostPerBirdAnalytics"));
+const VaccinationTab = lazy(() => import("./admin/VaccinationTab"));
+const CleaningManagementTab = lazy(() => import("./admin/CleaningManagementTab"));
+const BalancingTab = lazy(() => import("./admin/BalancingTab"));
+const HealthDashboard = lazy(() => import("./admin/HealthDashboard").then(m => ({ default: m.HealthDashboard })));
+const NotesTab = lazy(() => import("./admin/NotesTab").then(m => ({ default: m.NotesTab })));
+const WorkerBranchAssignment = lazy(() => import("./admin/WorkerBranchAssignment").then(m => ({ default: m.WorkerBranchAssignment })));
+const BranchManagementTab = lazy(() => import("./admin/BranchManagementTab"));
+const SuppliersTab = lazy(() => import("./admin/SuppliersTab"));
+const CustomersTab = lazy(() => import("./admin/CustomersTab"));
+const WorkerReviewsTab = lazy(() => import("./admin/WorkerReviewsTab"));
+const FinanceTab = lazy(() => import("./admin/FinanceTab"));
+const WorkerSalaryTab = lazy(() => import("./admin/WorkerSalaryTab"));
+const FarmClinicTab = lazy(() => import("./admin/FarmClinicTab"));
+const AiFarmAdvisorTab = lazy(() => import("./admin/AiFarmAdvisorTab"));
+const EggGradingTab = lazy(() => import("./admin/EggGradingTab"));
+const ProductionForecast = lazy(() => import("./admin/ProductionForecast"));
+const ProfitabilityHeatmap = lazy(() => import("./admin/ProfitabilityHeatmap"));
+const CustomerOrdersSection = lazy(() => import("./admin/CustomerOrdersSection"));
+const WeeklyReportButton = lazy(() => import("./admin/WeeklyReportButton"));
+const ExpectedStockTab = lazy(() => import("./admin/ExpectedStockTab"));
+const ExpectedProfitTab = lazy(() => import("./admin/ExpectedProfitTab"));
+const InventoryPlusTab = lazy(() => import("./admin/InventoryPlusTab"));
+const OperationsTab = lazy(() => import("./admin/OperationsTab"));
+const CrackedEggsTab = lazy(() => import("./admin/CrackedEggsTab"));
+const PartnerWithdrawalsTab = lazy(() => import("./admin/PartnerWithdrawalsTab"));
+const PartnerComplaintsTab = lazy(() => import("./admin/PartnerComplaintsTab"));
+const BatchComparisonTab = lazy(() => import("./admin/BatchComparisonTab"));
+const MortalityCauseAnalytics = lazy(() => import("./admin/MortalityCauseAnalytics"));
+const FeedRecipesTab = lazy(() => import("./admin/FeedRecipesTab"));
+const ProductionCalendarTab = lazy(() => import("./admin/ProductionCalendarTab"));
+const MarketTab = lazy(() => import("./admin/MarketTab"));
+const FarmManagersTab = lazy(() => import("./admin/FarmManagersTab"));
 
 interface AdminDashboardProps {
   user: User | null;
@@ -78,7 +81,19 @@ const AdminDashboard = ({ user }: AdminDashboardProps) => {
   const [activeTab, setActiveTab] = useState<AdminTabKey>("overview");
   const [operationsMenuOpen, setOperationsMenuOpen] = useState(false);
   const [peopleMenuOpen, setPeopleMenuOpen] = useState(false);
+  const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const { currentBranchId, currentBranch, branches, setCurrentBranchId } = useBranch();
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setQuickJumpOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const switchToAbeokuta = () => {
     const abeokuta = branches.find(b => b.name === "Abeokuta" || b.name.includes("Abeokuta"));
@@ -164,6 +179,20 @@ const AdminDashboard = ({ user }: AdminDashboardProps) => {
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full sm:w-auto sm:px-2.5 sm:rounded-lg sm:border sm:border-border/70"
+                  onClick={() => setQuickJumpOpen(true)}
+                  title="Quick Jump (Ctrl+K)"
+                  aria-label="Quick Jump Search"
+                >
+                  <Search className="h-4 w-4 sm:mr-1.5" />
+                  <span className="hidden lg:inline text-xs text-muted-foreground">Jump…</span>
+                  <kbd className="hidden lg:inline-flex ml-1.5 items-center rounded bg-muted px-1 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    Ctrl K
+                  </kbd>
+                </Button>
                 <div className="max-w-[130px] sm:max-w-none">
                   <BranchSelector />
                 </div>
@@ -218,11 +247,30 @@ const AdminDashboard = ({ user }: AdminDashboardProps) => {
             )}
 
             <div className="space-y-4 sm:space-y-6">
-              {renderTab()}
+              <ErrorBoundary sectionName={TAB_TITLES[activeTab]} resetKey={activeTab}>
+                <Suspense
+                  fallback={
+                    <div className="py-16 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                      <span>Loading {TAB_TITLES[activeTab]}…</span>
+                    </div>
+                  }
+                >
+                  {renderTab()}
+                </Suspense>
+              </ErrorBoundary>
             </div>
           </main>
         </SidebarInset>
       </div>
+
+      <AdminQuickJumpDialog
+        open={quickJumpOpen}
+        onOpenChange={setQuickJumpOpen}
+        tabTitles={TAB_TITLES}
+        onSelectTab={setActiveTab}
+        branchId={currentBranchId}
+      />
 
       {/* Mobile Operations Quick Menu */}
       {operationsMenuOpen && (
