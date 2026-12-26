@@ -46,6 +46,7 @@ interface Props {
   batch: any;
   initialTab?: string;
   onBack: () => void;
+  managerMode?: boolean;
 }
 
 const CARE_TYPE_COLORS: Record<string, string> = {
@@ -59,7 +60,7 @@ const CARE_TYPE_COLORS: Record<string, string> = {
   other: "bg-muted-foreground",
 };
 
-const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
+const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Props) => {
   const [careLogs, setCareLogs] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
   const [aiSuggestions, setAiSuggestions] = useState<any>(null);
@@ -125,8 +126,8 @@ const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
   };
 
   useEffect(() => {
-    if (cycleOverdue) setShowCycleReminder(true);
-  }, [batch.id, cycleOverdue]);
+    if (cycleOverdue && !managerMode) setShowCycleReminder(true);
+  }, [batch.id, cycleOverdue, managerMode]);
 
   const [availabilityEvents, setAvailabilityEvents] = useState<any[]>([]);
   const [showConfirmAvailable, setShowConfirmAvailable] = useState(false);
@@ -555,20 +556,22 @@ const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
             onClick={() => navigateDetailTab("info")}
             aria-label="Batch details"
           >
-            <Edit2 className="h-4 w-4 text-primary" />
+            {managerMode ? <Info className="h-4 w-4 text-primary" /> : <Edit2 className="h-4 w-4 text-primary" />}
           </Button>
         </div>
 
-        <div className="flex w-full flex-wrap gap-2">
-          <Button size="sm" variant="outline" className="rounded-full text-xs h-8" onClick={() => setShowAdjustCount(true)}>
-            Adjust {batchData.species === "chicken" ? "bird" : "animal"} count
-          </Button>
-          {batchData.species === "chicken" && batchData.species_type === "layer" && !batchData.has_started_laying && (
-            <Button size="sm" variant="outline" className="rounded-full text-xs h-8" onClick={markAsLaying}>
-              🥚 Mark as Laying
+        {!managerMode && (
+          <div className="flex w-full flex-wrap gap-2">
+            <Button size="sm" variant="outline" className="rounded-full text-xs h-8" onClick={() => setShowAdjustCount(true)}>
+              Adjust {batchData.species === "chicken" ? "bird" : "animal"} count
             </Button>
-          )}
-        </div>
+            {batchData.species === "chicken" && batchData.species_type === "layer" && !batchData.has_started_laying && (
+              <Button size="sm" variant="outline" className="rounded-full text-xs h-8" onClick={markAsLaying}>
+                🥚 Mark as Laying
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       <AdjustBirdCountDialog
@@ -777,9 +780,11 @@ const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
                         {batchData.expected_cost_per_unit && <> Est. ₦{Number(batchData.expected_cost_per_unit).toLocaleString()}/unit.</>}
                       </p>
                     </div>
-                    <Button size="sm" className="rounded-xl" onClick={() => setShowConfirmAvailable(true)}>
-                      ✅ Mark Stock Available
-                    </Button>
+                    {!managerMode && (
+                      <Button size="sm" className="rounded-xl" onClick={() => setShowConfirmAvailable(true)}>
+                        ✅ Mark Stock Available
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -870,26 +875,28 @@ const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
                       : "You can close this batch whenever its production cycle is complete."}
                 </p>
               </div>
-              <div className="flex gap-2 flex-wrap w-full sm:w-auto">
-                <Button
-                  size="sm"
-                  className="w-full shrink-0 sm:w-auto rounded-xl"
-                  variant={cycleClosed ? "outline" : cycleOverdue ? "destructive" : "default"}
-                  onClick={() => setShowClosure(true)}
-                >
-                  {cycleClosed ? "View closure report" : "Close production"}
-                </Button>
-                {cycleClosed && (
+              {!managerMode && (
+                <div className="flex gap-2 flex-wrap w-full sm:w-auto">
                   <Button
                     size="sm"
                     className="w-full shrink-0 sm:w-auto rounded-xl"
-                    variant="outline"
-                    onClick={handleReopenClick}
+                    variant={cycleClosed ? "outline" : cycleOverdue ? "destructive" : "default"}
+                    onClick={() => setShowClosure(true)}
                   >
-                    <Unlock className="h-4 w-4 mr-1 text-primary" /> Reopen Production
+                    {cycleClosed ? "View closure report" : "Close production"}
                   </Button>
-                )}
-              </div>
+                  {cycleClosed && (
+                    <Button
+                      size="sm"
+                      className="w-full shrink-0 sm:w-auto rounded-xl"
+                      variant="outline"
+                      onClick={handleReopenClick}
+                    >
+                      <Unlock className="h-4 w-4 mr-1 text-primary" /> Reopen Production
+                    </Button>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -930,7 +937,7 @@ const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
           )}
 
           <BatchFinancialsCard batchId={batch.id} />
-          <BatchProjectionCard batchId={batch.id} batch={batchData} isAdmin={true} />
+          <BatchProjectionCard batchId={batch.id} batch={batchData} isAdmin={isAdmin && !managerMode} />
         </TabsContent>
 
         <TabsContent value="sales" className="space-y-3">
@@ -941,16 +948,16 @@ const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
         </TabsContent>
         <TabsContent value="analytics" className="space-y-3"><BatchAnalyticsCharts batchId={batch.id} /></TabsContent>
         <TabsContent value="water"><BatchWaterTab batch={batchData}/></TabsContent>
-        <TabsContent value="documents"><BatchDocumentsTab batchId={batch.id} isAdmin={isAdmin}/></TabsContent>
+        <TabsContent value="documents"><BatchDocumentsTab batchId={batch.id} isAdmin={isAdmin && !managerMode}/></TabsContent>
         <TabsContent value="whatif"><BatchWhatIfTab batch={batchData}/></TabsContent>
         <TabsContent value="trace"><BatchTraceTab batch={batchData}/></TabsContent>
         {batchData.species === "chicken" && batchData.species_type === "layer" && (
           <>
             <TabsContent value="eggs" className="space-y-3">
-              <BatchEggProductionTab batch={batchData} onBatchUpdated={refreshBatch} />
+              <BatchEggProductionTab batch={batchData} onBatchUpdated={refreshBatch} managerMode={managerMode} />
             </TabsContent>
             <TabsContent value="feedprofit" className="space-y-3">
-              <BatchFeedIntakeTab batch={batchData} />
+              <BatchFeedIntakeTab batch={batchData} managerMode={managerMode} />
             </TabsContent>
           </>
         )}
@@ -1304,14 +1311,16 @@ const BatchDetailView = ({ batch, initialTab, onBack }: Props) => {
               {batchData.notes && (
                 <div><p className="text-muted-foreground text-xs">Notes</p><p className="text-sm">{batchData.notes}</p></div>
               )}
-              <div className="flex gap-2 pt-2">
-                <Button size="sm" variant="outline" onClick={() => updateBatch({ age_weeks: (batchData.age_weeks || 0) + 1 })}>
-                  <Clock className="h-3 w-3 mr-1" /> +1 Week Age
-                </Button>
-                <Button size="sm" variant={batchData.is_active ? "destructive" : "default"} onClick={() => updateBatch({ is_active: !batchData.is_active })}>
-                  {batchData.is_active ? "Deactivate" : "Reactivate"}
-                </Button>
-              </div>
+              {!managerMode && (
+                <div className="flex gap-2 pt-2">
+                  <Button size="sm" variant="outline" onClick={() => updateBatch({ age_weeks: (batchData.age_weeks || 0) + 1 })}>
+                    <Clock className="h-3 w-3 mr-1" /> +1 Week Age
+                  </Button>
+                  <Button size="sm" variant={batchData.is_active ? "destructive" : "default"} onClick={() => updateBatch({ is_active: !batchData.is_active })}>
+                    {batchData.is_active ? "Deactivate" : "Reactivate"}
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

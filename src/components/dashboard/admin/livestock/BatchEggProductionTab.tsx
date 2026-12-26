@@ -24,11 +24,12 @@ const PIECES_PER_CRATE = 30;
 interface Props {
   batch: any;
   onBatchUpdated?: () => void;
+  managerMode?: boolean;
 }
 
 const today = () => new Date().toISOString().split("T")[0];
 
-export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) {
+export default function BatchEggProductionTab({ batch, onBatchUpdated, managerMode = false }: Props) {
   const [rows, setRows] = useState<any[]>([]);
   const [batchData, setBatchData] = useState<any>(batch);
   const [loading, setLoading] = useState(true);
@@ -125,7 +126,7 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
     const { data } = await supabase.from("livestock_batches").select("*").eq("id", batch.id).maybeSingle();
     if (data) {
       setBatchData(data);
-      if (!(data as any).bird_count_confirmed_at) {
+      if (!managerMode && !(data as any).bird_count_confirmed_at) {
         setCountInput(String((data as any).current_quantity ?? ""));
         setAskCount(true);
       }
@@ -221,7 +222,7 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
     const totalPieces = crates * PIECES_PER_CRATE + pieces;
     const eggVal = effPrice ? (totalPieces / PIECES_PER_CRATE) * effPrice : null;
 
-    const { error } = await supabase.from("batch_egg_production" as any).upsert({
+    const recordPayload = {
       batch_id: batch.id,
       date: recordDate,
       crates,
@@ -233,10 +234,21 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
       egg_value: eggVal,
       recorded_by: user?.id ?? null,
       branch_id: batchData?.branch_id ?? null,
-    } as any, { onConflict: "batch_id,date" });
+    };
+
+    const { error } = managerMode
+      ? await supabase.from("batch_egg_production" as any).insert(recordPayload as any)
+      : await supabase.from("batch_egg_production" as any).upsert(recordPayload as any, { onConflict: "batch_id,date" });
 
     setSaving(false);
-    if (error) { toast.error("Failed to save record"); return; }
+    if (error) {
+      if (managerMode && error.code === "23505") {
+        toast.error("A record for this date already exists. Contact the farm admin to edit existing records.");
+      } else {
+        toast.error(error.message || "Failed to save record");
+      }
+      return;
+    }
     toast.success("Egg production recorded");
     setShowAdd(false);
     setForm({ date: today(), crates: "", pieces: "", cracked: "", notes: "" });
@@ -271,9 +283,18 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
       };
     });
 
-    const { error } = await supabase.from("batch_egg_production" as any).upsert(payload as any, { onConflict: "batch_id,date" });
+    const { error } = managerMode
+      ? await supabase.from("batch_egg_production" as any).insert(payload as any)
+      : await supabase.from("batch_egg_production" as any).upsert(payload as any, { onConflict: "batch_id,date" });
     setSavingBulk(false);
-    if (error) { toast.error("Failed to save records"); return; }
+    if (error) {
+      if (managerMode && error.code === "23505") {
+        toast.error("One or more selected dates already have a record. Contact the farm admin to edit existing records.");
+      } else {
+        toast.error(error.message || "Failed to save records");
+      }
+      return;
+    }
     toast.success(`${payload.length} day(s) recorded`);
     setShowBulk(false);
     setBulkRows([{ id: crypto.randomUUID(), date: today(), crates: "", pieces: "", cracked: "" }]);
@@ -497,16 +518,18 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
         <Button size="sm" variant="outline" className="rounded-xl h-9" onClick={() => setShowBulk(true)}>
           <Layers className="h-4 w-4 mr-1" /> Bulk entry
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          className="rounded-xl h-9"
-          onClick={() => { setPriceForm({ price: currentPrice ? String(currentPrice) : "", note: "" }); setShowPrice(true); }}
-        >
-          <Coins className="h-4 w-4 mr-1" /> {currentPrice ? "Update crate price" : "Set crate price"}
-        </Button>
+        {!managerMode && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="rounded-xl h-9"
+            onClick={() => { setPriceForm({ price: currentPrice ? String(currentPrice) : "", note: "" }); setShowPrice(true); }}
+          >
+            <Coins className="h-4 w-4 mr-1" /> {currentPrice ? "Update crate price" : "Set crate price"}
+          </Button>
+        )}
 
-        {batchData?.bird_count_confirmed_at && (
+        {!managerMode && batchData?.bird_count_confirmed_at && (
           <Button size="sm" variant="ghost" className="rounded-xl h-9" onClick={() => { setCountInput(String(birds)); setAskCount(true); }}>
             Adjust bird count
           </Button>
@@ -692,7 +715,7 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
                 <div className={`h-full ${valuation.balance >= 0 ? "bg-emerald-500" : "bg-primary"}`} style={{ width: `${valuation.recovery}%` }} />
               </div>
               <p className="text-xs text-muted-foreground">{valuation.recovery.toFixed(1)}% of batch cost recovered from eggs.</p>
-              {valuation.unvalued > 0 && (
+              {!managerMode && valuation.unvalued > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2">
                   <p className="text-xs text-amber-700 dark:text-amber-400">
                     {valuation.unvalued} recorded day(s) have no price yet — set a price on each missing record.
@@ -867,6 +890,8 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
                         <TableCell>
                           {r.price_per_crate != null && Number(r.price_per_crate) > 0 ? (
                             money(r.price_per_crate)
+                          ) : managerMode ? (
+                            <span className="text-xs text-muted-foreground">—</span>
                           ) : (
                             <Button
                               size="sm"
@@ -881,9 +906,11 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated }: Props) 
                         <TableCell className="font-medium">{r.egg_value != null ? money(r.egg_value) : "—"}</TableCell>
 
                         <TableCell className="text-right">
-                          <Button size="icon" variant="ghost" onClick={() => deleteRow(r.id)}>
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
+                          {!managerMode && (
+                            <Button size="icon" variant="ghost" onClick={() => deleteRow(r.id)}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     );

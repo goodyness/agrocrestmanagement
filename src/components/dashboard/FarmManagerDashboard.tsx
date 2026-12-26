@@ -15,6 +15,7 @@ import MonthlyReportForm from './manager/MonthlyReportForm';
 import ManagerReportsPage, { type ManagerReportRow } from './manager/ManagerReportsPage';
 import LoyaltyScannerPanel from './loyalty/LoyaltyScannerPanel';
 import ManagerEggCalculatorPage from './manager/ManagerEggCalculatorPage';
+import ManagerMyBatchPage from './manager/ManagerMyBatchPage';
 import {
   ManagerExpensesPage,
   ManagerMortalityPage,
@@ -170,12 +171,16 @@ export default function FarmManagerDashboard({ user }: { user: User | null }) {
               <div>
                 <h2 className="text-2xl font-semibold">{activeLabel}</h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  From {format(new Date(access.data.onboarded_at), 'dd MMM yyyy, HH:mm')} · Read-only operational records
+                  {validSection === 'my-batch'
+                    ? 'Batches granted for full details, historical records & operational recording'
+                    : `From ${format(new Date(access.data.onboarded_at), 'dd MMM yyyy, HH:mm')} · Read-only operational records`}
                 </p>
               </div>
             </div>
 
-            {validSection === 'rewards' && showRewards ? (
+            {validSection === 'my-batch' && user ? (
+              <ManagerMyBatchPage userId={user.id} />
+            ) : validSection === 'rewards' && showRewards ? (
               <LoyaltyScannerPanel allowSearch={false} onActionComplete={() => records.refetch()} />
             ) : validSection === 'egg-calculator' ? (
               <ManagerEggCalculatorPage cutoff={access.data.onboarded_at} />

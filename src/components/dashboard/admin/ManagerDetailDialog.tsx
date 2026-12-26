@@ -11,6 +11,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { formatReportMonth, requiredReportMonth, type ManagerReportRow } from '@/lib/managerMonthlyReport';
 import { getSignedManagerMediaUrls } from '@/lib/managerMedia';
+import { getBatchDisplayName } from '@/lib/batchName';
 import MonthlyReportCard from '@/components/dashboard/manager/MonthlyReportCard';
 
 export interface AdminManagerRow {
@@ -35,6 +36,7 @@ interface Props {
 export default function ManagerDetailDialog({ manager, onClose, onToggleAccess }: Props) {
   const qc = useQueryClient();
   const [togglingBatch, setTogglingBatch] = useState<string | null>(null);
+  const [togglingGrant, setTogglingGrant] = useState<string | null>(null);
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
@@ -44,7 +46,7 @@ export default function ManagerDetailDialog({ manager, onClose, onToggleAccess }
     queryFn: async () => {
       const { data, error } = await supabase
         .from('livestock_batches')
-        .select('id, species, species_type, stage, date_acquired, is_active, current_quantity, branches(name)')
+        .select('id, name, species, species_type, stage, date_acquired, is_active, current_quantity, branches(name)')
         .order('date_acquired', { ascending: false });
       if (error) throw error;
       return data || [];
@@ -61,6 +63,28 @@ export default function ManagerDetailDialog({ manager, onClose, onToggleAccess }
         .eq('manager_id', manager!.profile_id);
       if (error) throw error;
       return new Set((data || []).map(r => r.batch_id));
+    },
+  });
+
+  const batchGrants = useQuery({
+    queryKey: ['manager-batch-grants', manager?.profile_id],
+    enabled: Boolean(manager),
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('farm_manager_batch_grants')
+        .select('batch_id')
+        .eq('manager_id', manager!.profile_id);
+      if (error) {
+        const msg = String(error.message || '');
+        if (msg.includes('farm_manager_batch_grants') && (msg.includes('does not exist') || msg.includes('schema cache'))) {
+          return { set: new Set<string>(), migrationPending: true };
+        }
+        throw error;
+      }
+      return {
+        set: new Set<string>(((data as Array<{ batch_id: string }> | null) || []).map(r => r.batch_id)),
+        migrationPending: false,
+      };
     },
   });
 
@@ -109,9 +133,16 @@ export default function ManagerDetailDialog({ manager, onClose, onToggleAccess }
           created_by: auth.user?.id ?? null,
         });
         if (error) throw error;
+        // Also revoke any batch-detail grant when hiding a batch
+        await (supabase as any)
+          .from('farm_manager_batch_grants')
+          .delete()
+          .eq('manager_id', manager.profile_id)
+          .eq('batch_id', batchId);
       }
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['manager-hidden-batches', manager.profile_id] }),
+        qc.invalidateQueries({ queryKey: ['manager-batch-grants', manager.profile_id] }),
         qc.invalidateQueries({ queryKey: ['farm-managers-hidden-counts'] }),
       ]);
       toast.success(makeVisible ? 'Batch enabled for this manager' : 'Batch hidden from this manager');
@@ -122,9 +153,59 @@ export default function ManagerDetailDialog({ manager, onClose, onToggleAccess }
     }
   };
 
+  const toggleBatchGrant = async (batchId: string, allowDetails: boolean) => {
+    if (!manager) return;
+    setTogglingGrant(batchId);
+    try {
+      if (allowDetails) {
+        // Ensure batch is visible if it was previously hidden
+        if (hiddenSet.has(batchId)) {
+          const { error: unhideErr } = await supabase
+            .from('farm_manager_hidden_batches')
+            .delete()
+            .eq('manager_id', manager.profile_id)
+            .eq('batch_id', batchId);
+          if (unhideErr) throw unhideErr;
+        }
+        const { data: auth } = await supabase.auth.getUser();
+        const { error } = await (supabase as any)
+          .from('farm_manager_batch_grants')
+          .upsert({
+            manager_id: manager.profile_id,
+            batch_id: batchId,
+            created_by: auth.user?.id ?? null,
+          }, { onConflict: 'manager_id,batch_id' });
+        if (error) throw error;
+      } else {
+        const { error } = await (supabase as any)
+          .from('farm_manager_batch_grants')
+          .delete()
+          .eq('manager_id', manager.profile_id)
+          .eq('batch_id', batchId);
+        if (error) throw error;
+      }
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['manager-batch-grants', manager.profile_id] }),
+        qc.invalidateQueries({ queryKey: ['manager-hidden-batches', manager.profile_id] }),
+        qc.invalidateQueries({ queryKey: ['farm-managers-hidden-counts'] }),
+      ]);
+      toast.success(
+        allowDetails
+          ? 'Batch details & operational recording enabled for this manager'
+          : 'Batch details & recording access removed for this manager'
+      );
+    } catch (e: any) {
+      toast.error(e?.message || 'Unable to update batch details access');
+    } finally {
+      setTogglingGrant(null);
+    }
+  };
+
   if (!manager) return null;
 
   const hiddenSet = hiddenBatches.data || new Set<string>();
+  const grantSet = batchGrants.data?.set || new Set<string>();
+  const grantMigrationPending = Boolean(batchGrants.data?.migrationPending);
   const dueMonth = requiredReportMonth(manager.onboarded_at);
   const missingDueReport = dueMonth && !(reports.data || []).some(r => r.report_month === dueMonth);
 
@@ -200,9 +281,14 @@ export default function ManagerDetailDialog({ manager, onClose, onToggleAccess }
 
             <TabsContent value="batches" className="space-y-3 overflow-y-auto pt-3 flex-1">
               <p className="text-xs text-muted-foreground">
-                General farm records and enabled batches stay visible. Turning a batch off hides all egg production, sales, expenses, and mortality linked to that batch from this manager.
+                <b>Visible</b> controls whether post-onboarding records for a batch appear in this manager&apos;s summary tabs. Turning on <b>Allow Batch Details</b> unlocks the batch inside <b>My Batch</b> with full historical records prefilled and scoped operational recording (edits, deletes, and batch settings stay admin-only).
               </p>
-              {batches.isLoading || hiddenBatches.isLoading ? (
+              {grantMigrationPending && (
+                <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-400">
+                  Database migration for <code>farm_manager_batch_grants</code> has not been applied on Lovable Cloud yet. Run migration <code>0020_manager_batch_detail_grants.sql</code> to activate per-batch detail grants.
+                </div>
+              )}
+              {batches.isLoading || hiddenBatches.isLoading || batchGrants.isLoading ? (
                 <p className="text-sm text-muted-foreground py-6">Loading batches…</p>
               ) : !batches.data?.length ? (
                 <p className="text-sm text-muted-foreground py-6 text-center">No livestock batches recorded yet.</p>
@@ -210,28 +296,53 @@ export default function ManagerDetailDialog({ manager, onClose, onToggleAccess }
                 <div className="divide-y rounded-lg border">
                   {batches.data.map((b: any) => {
                     const visible = !hiddenSet.has(b.id);
+                    const hasDetailGrant = visible && grantSet.has(b.id);
                     const branchName = Array.isArray(b.branches) ? b.branches[0]?.name : b.branches?.name;
                     return (
-                      <div key={b.id} className="p-3 flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-medium text-sm capitalize">
-                              {b.species_type || b.species}
-                            </span>
-                            {b.stage && <Badge variant="outline" className="text-[10px]">{b.stage}</Badge>}
-                            {!b.is_active && <Badge variant="secondary" className="text-[10px]">Closed</Badge>}
+                      <div key={b.id} className="p-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-medium text-sm">
+                                {getBatchDisplayName(b)}
+                              </span>
+                              <Badge variant="outline" className="text-[10px] capitalize">
+                                {b.species_type || b.species}
+                              </Badge>
+                              {b.stage && <Badge variant="outline" className="text-[10px]">{b.stage}</Badge>}
+                              {!b.is_active && <Badge variant="secondary" className="text-[10px]">Closed</Badge>}
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              {branchName ? `${branchName} · ` : ''}Acquired {format(new Date(`${b.date_acquired}T12:00:00`), 'dd MMM yyyy')} · {b.current_quantity} current
+                            </p>
                           </div>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            {branchName ? `${branchName} · ` : ''}Acquired {format(new Date(`${b.date_acquired}T12:00:00`), 'dd MMM yyyy')} · {b.current_quantity} current
-                          </p>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-xs text-muted-foreground">{visible ? 'Visible' : 'Hidden'}</span>
+                            <Switch
+                              checked={visible}
+                              disabled={togglingBatch === b.id || togglingGrant === b.id}
+                              aria-label={`Toggle ${getBatchDisplayName(b)} visibility`}
+                              onCheckedChange={(checked) => toggleBatch(b.id, checked)}
+                            />
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-xs text-muted-foreground">{visible ? 'Visible' : 'Hidden'}</span>
+
+                        <div className="flex items-center justify-between gap-3 rounded-md bg-muted/40 px-2.5 py-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium">
+                              Allow batch details &amp; recording
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {hasDetailGrant
+                                ? 'Enabled in My Batch · historical records prefilled + new entries allowed'
+                                : 'Off · manager can only view post-onboarding summary records'}
+                            </p>
+                          </div>
                           <Switch
-                            checked={visible}
-                            disabled={togglingBatch === b.id}
-                            aria-label={`Toggle ${b.species_type || b.species} visibility`}
-                            onCheckedChange={(checked) => toggleBatch(b.id, checked)}
+                            checked={hasDetailGrant}
+                            disabled={grantMigrationPending || togglingGrant === b.id || togglingBatch === b.id}
+                            aria-label={`Toggle ${getBatchDisplayName(b)} batch details access`}
+                            onCheckedChange={(checked) => toggleBatchGrant(b.id, checked)}
                           />
                         </div>
                       </div>

@@ -1,10 +1,11 @@
 import { NavLink } from 'react-router-dom';
-import { Activity, Calculator, Egg, FileText, Home, LogOut, Menu, QrCode, Receipt, ShoppingBasket, Sprout, StickyNote } from 'lucide-react';
+import { Activity, Calculator, Egg, FileText, Home, Layers, LogOut, Menu, QrCode, Receipt, ShoppingBasket, Sprout, StickyNote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 export const managerPages = [
   { key: 'overview', label: 'Home', icon: Home },
+  { key: 'my-batch', label: 'My Batch', icon: Layers },
   { key: 'production', label: 'Production', icon: Egg },
   { key: 'egg-calculator', label: 'Egg Calculator', icon: Calculator },
   { key: 'expenses', label: 'Expenses', icon: Receipt },

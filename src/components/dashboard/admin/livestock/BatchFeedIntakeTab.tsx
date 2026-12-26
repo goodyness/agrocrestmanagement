@@ -16,7 +16,7 @@ import { Wheat, Trash2, Pencil, Sparkles, Info, AlertTriangle, CheckCircle, Tren
 import { exportToCSV } from "@/lib/exportUtils";
 import { User } from "@supabase/supabase-js";
 
-interface Props { batch: any; user?: User | null }
+interface Props { batch: any; user?: User | null; managerMode?: boolean }
 
 const PIECES_PER_CRATE = 30;
 const TARGET_EGG_MASS_FCR = 2.1; // kg feed per kg of egg mass for layers
@@ -51,7 +51,7 @@ const mondayOf = (d: string) => {
   return dt.toISOString().slice(0, 10);
 };
 
-export default function BatchFeedIntakeTab({ batch, user }: Props) {
+export default function BatchFeedIntakeTab({ batch, user, managerMode = false }: Props) {
   const batchId = batch?.id;
   const birds = Number(batch?.current_quantity || 0);
   const [feedRows, setFeedRows] = useState<any[]>([]);
@@ -271,9 +271,18 @@ export default function BatchFeedIntakeTab({ batch, user }: Props) {
       recorded_by: u?.id || null,
     };
     // A rate is keyed by its start date; earlier rates are never modified.
-    const { error } = await supabase.from("batch_feed_intake").upsert(payload, { onConflict: "batch_id,date" });
+    const { error } = managerMode
+      ? await supabase.from("batch_feed_intake").insert(payload)
+      : await supabase.from("batch_feed_intake").upsert(payload, { onConflict: "batch_id,date" });
     setSaving(false);
-    if (error) { toast.error(error.message); return false; }
+    if (error) {
+      if (managerMode && error.code === "23505") {
+        toast.error("A feed rate for this date already exists. Contact the farm admin to edit existing rates.");
+      } else {
+        toast.error(error.message);
+      }
+      return false;
+    }
     toast.success(`Feed rate saved — applies from ${form.date} until changed`);
     setForm({ date: today(), kg: "", pricePerBag: String(price), notes: "" });
     setSettings((s) => ({ ...s, pricePerBag: price }));
@@ -674,7 +683,9 @@ export default function BatchFeedIntakeTab({ batch, user }: Props) {
                               document.getElementById("feed-rate-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
                               toast.info("Adjust the values — the new rate starts from the date you pick; earlier days stay unchanged.");
                             }}><Pencil className="h-3 w-3" /></Button>
-                            <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-destructive" onClick={() => { if (confirm("Remove this rate? Days it covered will use the previous rate.")) deleteEntry(r.id); }}><Trash2 className="h-3 w-3" /></Button>
+                            {!managerMode && (
+                              <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-destructive" onClick={() => { if (confirm("Remove this rate? Days it covered will use the previous rate.")) deleteEntry(r.id); }}><Trash2 className="h-3 w-3" /></Button>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>
