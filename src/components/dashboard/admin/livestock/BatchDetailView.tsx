@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Plus, Sparkles, CheckCircle, Clock, AlertTriangle, Loader2, DollarSign, Skull, TrendingDown, Handshake, Wallet, Lock, Unlock, Calendar, ClipboardList, Egg, Wheat, Scale, BarChart3, Droplets, FileText, Calculator, QrCode, History, Info, X, MoreHorizontal, Edit2 } from "lucide-react";
+import { ArrowLeft, Plus, Sparkles, CheckCircle, Clock, AlertTriangle, Loader2, DollarSign, Skull, TrendingDown, Handshake, Wallet, Lock, Unlock, Calendar, ClipboardList, Egg, Wheat, Scale, BarChart3, Droplets, FileText, Calculator, QrCode, History, Info, X, MoreHorizontal, Edit2, Download, Search, MessageCircle, Image as ImageIcon } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import AddCareLogDialog from "./AddCareLogDialog";
@@ -39,6 +39,9 @@ import BatchWaterTab from "./BatchWaterTab";
 import BatchWhatIfTab from "./BatchWhatIfTab";
 import BatchTraceTab from "./BatchTraceTab";
 import { getBatchDisplayName } from "@/lib/batchName";
+import { exportToCSV } from "@/lib/exportUtils";
+import { buildBatchSummaryWhatsAppText, buildWhatsAppUrl } from "@/lib/whatsappShare";
+import { clearFormDraft, loadFormDraft, saveFormDraft } from "@/lib/formDraft";
 import PaginationControls from "@/components/PaginationControls";
 import { usePagination } from "@/hooks/usePagination";
 
@@ -133,24 +136,54 @@ const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Pro
   const [showConfirmAvailable, setShowConfirmAvailable] = useState(false);
   const [confirmingAvailable, setConfirmingAvailable] = useState(false);
 
-  // Expenses state
+  // Expenses state (with draft auto-save & search/filter)
+  const expenseDraftKey = `agrocrest_draft_expense_${batch.id}`;
+  const initialExpenseDraft = loadFormDraft(expenseDraftKey, {
+    expenseType: "",
+    expenseAmount: "",
+    expenseDescription: "",
+    expenseDate: new Date().toISOString().split("T")[0],
+  });
   const [expenses, setExpenses] = useState<any[]>([]);
   const [showAddExpense, setShowAddExpense] = useState(false);
-  const [expenseType, setExpenseType] = useState("");
-  const [expenseAmount, setExpenseAmount] = useState("");
-  const [expenseDescription, setExpenseDescription] = useState("");
-  const [expenseDate, setExpenseDate] = useState(new Date().toISOString().split("T")[0]);
+  const [expenseType, setExpenseType] = useState(initialExpenseDraft.expenseType);
+  const [expenseAmount, setExpenseAmount] = useState(initialExpenseDraft.expenseAmount);
+  const [expenseDescription, setExpenseDescription] = useState(initialExpenseDraft.expenseDescription);
+  const [expenseDate, setExpenseDate] = useState(initialExpenseDraft.expenseDate);
   const [addingExpense, setAddingExpense] = useState(false);
+  const [expenseSearch, setExpenseSearch] = useState("");
+  const [expenseCategoryFilter, setExpenseCategoryFilter] = useState("all");
 
-  // Mortality state
+  // Mortality state (with draft auto-save & photo lightbox)
+  const mortalityDraftKey = `agrocrest_draft_mortality_${batch.id}`;
+  const initialMortalityDraft = loadFormDraft(mortalityDraftKey, {
+    mortalityQuantity: "",
+    mortalityReason: "",
+    mortalityDate: new Date().toISOString().split("T")[0],
+    mortalityNotes: "",
+  });
   const [mortalityRecords, setMortalityRecords] = useState<any[]>([]);
   const [showAddMortality, setShowAddMortality] = useState(false);
-  const [mortalityQuantity, setMortalityQuantity] = useState("");
-  const [mortalityReason, setMortalityReason] = useState("");
-  const [mortalityDate, setMortalityDate] = useState(new Date().toISOString().split("T")[0]);
-  const [mortalityNotes, setMortalityNotes] = useState("");
+  const [mortalityQuantity, setMortalityQuantity] = useState(initialMortalityDraft.mortalityQuantity);
+  const [mortalityReason, setMortalityReason] = useState(initialMortalityDraft.mortalityReason);
+  const [mortalityDate, setMortalityDate] = useState(initialMortalityDraft.mortalityDate);
+  const [mortalityNotes, setMortalityNotes] = useState(initialMortalityDraft.mortalityNotes);
   const [mortalityPhotos, setMortalityPhotos] = useState<UploadedMortalityPhoto[]>([]);
   const [addingMortality, setAddingMortality] = useState(false);
+  const [mortalityLightboxUrl, setMortalityLightboxUrl] = useState<string | null>(null);
+  const [fabOpen, setFabOpen] = useState(false);
+
+  useEffect(() => {
+    if (expenseType || expenseAmount || expenseDescription) {
+      saveFormDraft(expenseDraftKey, { expenseType, expenseAmount, expenseDescription, expenseDate });
+    }
+  }, [expenseDraftKey, expenseType, expenseAmount, expenseDescription, expenseDate]);
+
+  useEffect(() => {
+    if (mortalityQuantity || mortalityReason || mortalityNotes) {
+      saveFormDraft(mortalityDraftKey, { mortalityQuantity, mortalityReason, mortalityDate, mortalityNotes });
+    }
+  }, [mortalityDraftKey, mortalityQuantity, mortalityReason, mortalityDate, mortalityNotes]);
 
   const fetchCareLogs = async () => {
     const { data } = await supabase
@@ -363,6 +396,7 @@ const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Pro
     if (error) { toast.error("Failed to add expense"); }
     else {
       toast.success("Expense recorded");
+      clearFormDraft(expenseDraftKey);
       setShowAddExpense(false);
       setExpenseType("");
       setExpenseAmount("");
@@ -430,6 +464,7 @@ const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Pro
     if (error) { toast.error("Failed to record mortality: " + error.message); }
     else {
       toast.success(`${qty} mortality recorded. Batch quantity updated.`);
+      clearFormDraft(mortalityDraftKey);
       setShowAddMortality(false);
       setMortalityQuantity("");
       setMortalityReason("");
@@ -446,6 +481,24 @@ const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Pro
   const purchaseCost = Number(batchData.total_cost || 0);
   const totalInvestment = purchaseCost + totalExpenses;
 
+  const expenseCategories = useMemo(
+    () => Array.from(new Set(expenses.map((e: any) => e.expense_type).filter(Boolean))).sort(),
+    [expenses]
+  );
+
+  const filteredExpenses = useMemo(() => {
+    const q = expenseSearch.trim().toLowerCase();
+    return expenses.filter((e: any) => {
+      if (expenseCategoryFilter !== "all" && e.expense_type !== expenseCategoryFilter) return false;
+      if (!q) return true;
+      return [e.expense_type, e.description, e.profiles?.name, e.date]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [expenses, expenseSearch, expenseCategoryFilter]);
+
   const {
     currentPage: expensePage,
     totalPages: expenseTotalPages,
@@ -453,10 +506,51 @@ const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Pro
     goToPage: goToExpensePage,
     getPageNumbers: getExpensePageNumbers,
   } = usePagination({
-    totalItems: expenses.length,
+    totalItems: filteredExpenses.length,
     itemsPerPage: 10,
   });
-  const pagedExpenses = expenses.slice(expenseRange.startIndex, expenseRange.endIndex);
+  const pagedExpenses = filteredExpenses.slice(expenseRange.startIndex, expenseRange.endIndex);
+
+  const {
+    currentPage: mortalityPage,
+    totalPages: mortalityTotalPages,
+    paginatedRange: mortalityRange,
+    goToPage: goToMortalityPage,
+    getPageNumbers: getMortalityPageNumbers,
+  } = usePagination({
+    totalItems: mortalityRecords.length,
+    itemsPerPage: 10,
+  });
+  const pagedMortality = mortalityRecords.slice(mortalityRange.startIndex, mortalityRange.endIndex);
+
+  const handleExportExpensesCsv = () => {
+    if (!filteredExpenses.length) { toast.info("No expenses to export"); return; }
+    exportToCSV(
+      filteredExpenses.map((e: any) => ({
+        Date: e.date,
+        Type: e.expense_type || "",
+        Description: e.description || "",
+        "Amount (NGN)": Number(e.amount || 0),
+        "Recorded By": e.profiles?.name || "",
+      })),
+      `batch_expenses_${getBatchDisplayName(batchData).replace(/\s+/g, "_")}`
+    );
+    toast.success("Batch expenses exported to CSV");
+  };
+
+  const handleShareWhatsApp = () => {
+    const msg = buildBatchSummaryWhatsAppText({
+      batchName: getBatchDisplayName(batchData),
+      speciesLabel: batchData.species_type || batchData.species,
+      currentQuantity: Number(batchData.current_quantity || 0),
+      initialQuantity: Number(batchData.quantity || 0),
+      ageWeeks: Number(batchData.age_weeks || 0),
+      totalMortality,
+      totalInvestment,
+      stage: batchData.stage,
+    });
+    window.open(buildWhatsAppUrl(msg), "_blank", "noopener,noreferrer");
+  };
 
   const upcomingTemplates = templates.filter((t) => t.week_number >= (batchData.age_weeks || 0));
   const completedTemplates = templates.filter((t) => t.week_number < (batchData.age_weeks || 0));
@@ -549,15 +643,27 @@ const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Pro
               </p>
             </div>
           </div>
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-9 w-9 rounded-full bg-muted/60 shrink-0"
-            onClick={() => navigateDetailTab("info")}
-            aria-label="Batch details"
-          >
-            {managerMode ? <Info className="h-4 w-4 text-primary" /> : <Edit2 className="h-4 w-4 text-primary" />}
-          </Button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-9 w-9 rounded-full bg-muted/60 shrink-0"
+              onClick={handleShareWhatsApp}
+              title="Share batch summary on WhatsApp"
+              aria-label="Share batch summary on WhatsApp"
+            >
+              <MessageCircle className="h-4 w-4 text-emerald-600" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-9 w-9 rounded-full bg-muted/60 shrink-0"
+              onClick={() => navigateDetailTab("info")}
+              aria-label="Batch details"
+            >
+              {managerMode ? <Info className="h-4 w-4 text-primary" /> : <Edit2 className="h-4 w-4 text-primary" />}
+            </Button>
+          </div>
         </div>
 
         {!managerMode && (
@@ -1078,42 +1184,129 @@ const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Pro
           </div>
 
           {mortalityRecords.length === 0 ? (
-            <Card>
+            <Card className="rounded-[22px]">
               <CardContent className="py-8 text-center text-muted-foreground">
                 <Skull className="h-8 w-8 mx-auto mb-2 opacity-30" />
                 <p>No mortality recorded for this batch</p>
               </CardContent>
             </Card>
           ) : (
-            <Card>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Date</TableHead>
-                      <TableHead className="text-right">Quantity</TableHead>
-                      <TableHead>Cause &amp; Notes</TableHead>
-                      <TableHead className="hidden sm:table-cell">Recorded By</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {mortalityRecords.map((m: any) => (
-                      <TableRow key={m.id}>
-                        <TableCell className="text-sm">{new Date(m.date).toLocaleDateString()}</TableCell>
-                        <TableCell className="text-right font-bold text-destructive">{m.quantity_dead}</TableCell>
-                        <TableCell className="text-sm">
-                          <div className="font-medium">{m.reason}</div>
-                          {m.observation_notes ? (
-                            <p className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap max-w-md">{m.observation_notes}</p>
-                          ) : (
-                            <p className="text-xs text-muted-foreground italic mt-1">No note</p>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground hidden sm:table-cell">{m.profiles?.name || "Unknown"}</TableCell>
+            <Card className="rounded-[22px] overflow-hidden">
+              <CardContent className="px-3 sm:px-6 py-4 space-y-3">
+                {/* Mobile Card List */}
+                <div className="space-y-2.5 md:hidden">
+                  {pagedMortality.map((m: any) => {
+                    const photos: string[] = Array.isArray(m.photo_urls) && m.photo_urls.length > 0
+                      ? m.photo_urls
+                      : m.photo_url
+                        ? [m.photo_url]
+                        : [];
+                    return (
+                      <div key={m.id} className="rounded-2xl bg-muted/40 border border-border/70 p-3 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-semibold">{m.reason}</p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {new Date(m.date).toLocaleDateString()} • {m.profiles?.name || "Unknown"}
+                            </p>
+                          </div>
+                          <Badge variant="destructive" className="rounded-full text-xs">
+                            -{m.quantity_dead}
+                          </Badge>
+                        </div>
+                        {m.observation_notes && (
+                          <p className="text-xs text-muted-foreground whitespace-pre-wrap break-words rounded-xl bg-background/60 border border-border/50 px-2.5 py-1.5">
+                            {m.observation_notes}
+                          </p>
+                        )}
+                        {photos.length > 0 && (
+                          <div className="flex items-center gap-2 flex-wrap pt-0.5">
+                            {photos.map((url, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => setMortalityLightboxUrl(url)}
+                                className="h-12 w-12 rounded-lg overflow-hidden border border-border bg-muted shrink-0"
+                              >
+                                <img src={url} alt={`Mortality evidence ${idx + 1}`} className="h-full w-full object-cover" />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead className="text-right">Quantity</TableHead>
+                        <TableHead>Cause &amp; Notes</TableHead>
+                        <TableHead>Photos</TableHead>
+                        <TableHead>Recorded By</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {pagedMortality.map((m: any) => {
+                        const photos: string[] = Array.isArray(m.photo_urls) && m.photo_urls.length > 0
+                          ? m.photo_urls
+                          : m.photo_url
+                            ? [m.photo_url]
+                            : [];
+                        return (
+                          <TableRow key={m.id}>
+                            <TableCell className="text-sm whitespace-nowrap">{new Date(m.date).toLocaleDateString()}</TableCell>
+                            <TableCell className="text-right font-bold text-destructive">{m.quantity_dead}</TableCell>
+                            <TableCell className="text-sm">
+                              <div className="font-medium">{m.reason}</div>
+                              {m.observation_notes ? (
+                                <p className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap break-words max-w-md">{m.observation_notes}</p>
+                              ) : (
+                                <p className="text-xs text-muted-foreground italic mt-1">No note</p>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {photos.length > 0 ? (
+                                <div className="flex items-center gap-1.5">
+                                  {photos.slice(0, 3).map((url, idx) => (
+                                    <button
+                                      key={idx}
+                                      type="button"
+                                      onClick={() => setMortalityLightboxUrl(url)}
+                                      className="h-10 w-10 rounded-lg overflow-hidden border border-border bg-muted hover:opacity-80 transition shrink-0"
+                                      title="View photo"
+                                    >
+                                      <img src={url} alt={`Mortality evidence ${idx + 1}`} className="h-full w-full object-cover" />
+                                    </button>
+                                  ))}
+                                  {photos.length > 3 && (
+                                    <span className="text-xs text-muted-foreground">+{photos.length - 3}</span>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
+                                  <ImageIcon className="h-3.5 w-3.5 opacity-40" /> —
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{m.profiles?.name || "Unknown"}</TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <PaginationControls
+                  currentPage={mortalityPage}
+                  totalPages={mortalityTotalPages}
+                  onPageChange={goToMortalityPage}
+                  getPageNumbers={getMortalityPageNumbers}
+                />
               </CardContent>
             </Card>
           )}
@@ -1121,14 +1314,21 @@ const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Pro
 
         {/* ===== EXPENSES TAB ===== */}
         <TabsContent value="expenses" className="space-y-4">
-          <div className="flex justify-between items-center gap-2">
+          <div className="flex justify-between items-center gap-2 flex-wrap">
             <div>
               <h3 className="font-semibold text-base">Batch Expenses</h3>
-              <p className="text-xs text-muted-foreground">{expenses.length} recorded expense(s)</p>
+              <p className="text-xs text-muted-foreground">{filteredExpenses.length} of {expenses.length} recorded expense(s)</p>
             </div>
-            <Button size="sm" className="rounded-xl h-9" onClick={() => setShowAddExpense(true)}>
-              <Plus className="h-4 w-4 mr-1" /> Add Expense
-            </Button>
+            <div className="flex items-center gap-2">
+              {expenses.length > 0 && (
+                <Button size="sm" variant="outline" className="rounded-xl h-9 text-xs" onClick={handleExportExpensesCsv}>
+                  <Download className="h-3.5 w-3.5 mr-1" /> CSV
+                </Button>
+              )}
+              <Button size="sm" className="rounded-xl h-9" onClick={() => setShowAddExpense(true)}>
+                <Plus className="h-4 w-4 mr-1" /> Add Expense
+              </Button>
+            </div>
           </div>
 
           {/* Expense summary */}
@@ -1159,12 +1359,43 @@ const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Pro
 
           {isAdmin && partnerLink && <PartnerExpenseBreakdown expenses={expenses} />}
 
-          {expenses.length === 0 ? (
+          {expenses.length > 0 && (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                <Input
+                  value={expenseSearch}
+                  onChange={(e) => setExpenseSearch(e.target.value)}
+                  placeholder="Search type, description, recorder..."
+                  className="h-9 pl-8 rounded-xl text-xs"
+                />
+              </div>
+              {expenseCategories.length > 1 && (
+                <Select value={expenseCategoryFilter} onValueChange={setExpenseCategoryFilter}>
+                  <SelectTrigger className="h-9 w-full sm:w-40 rounded-xl text-xs">
+                    <SelectValue placeholder="Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All categories</SelectItem>
+                    {expenseCategories.map((cat) => (
+                      <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          )}
+
+          {filteredExpenses.length === 0 ? (
             <Card className="rounded-[22px]">
               <CardContent className="py-10 text-center text-muted-foreground">
                 <DollarSign className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                <p className="text-sm font-medium">No additional expenses recorded yet</p>
-                <p className="text-xs mt-1">Record feed costs, medications, veterinary visits, etc.</p>
+                <p className="text-sm font-medium">
+                  {expenses.length === 0 ? "No additional expenses recorded yet" : "No expenses match your filter"}
+                </p>
+                {expenses.length === 0 && (
+                  <p className="text-xs mt-1">Record feed costs, medications, veterinary visits, etc.</p>
+                )}
               </CardContent>
             </Card>
           ) : (
@@ -1178,15 +1409,20 @@ const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Pro
                         <Badge variant="outline" className="text-[11px] rounded-full">{e.expense_type}</Badge>
                         <span className="text-sm font-bold">₦{Number(e.amount).toLocaleString()}</span>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(e.date).toLocaleDateString()} {e.description ? `• ${e.description}` : ""}
+                      {e.description && (
+                        <p className="text-xs text-muted-foreground whitespace-pre-wrap break-words rounded-xl bg-background/60 border border-border/50 px-2.5 py-1.5">
+                          {e.description}
+                        </p>
+                      )}
+                      <p className="text-[11px] text-muted-foreground">
+                        {new Date(e.date).toLocaleDateString()}{e.profiles?.name ? ` • ${e.profiles.name}` : ""}
                       </p>
                     </div>
                   ))}
                 </div>
 
                 {/* Desktop Table */}
-                <div className="hidden md:block">
+                <div className="hidden md:block overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -1194,19 +1430,21 @@ const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Pro
                         <TableHead>Type</TableHead>
                         <TableHead>Description</TableHead>
                         <TableHead className="text-right">Amount</TableHead>
+                        <TableHead>By</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {pagedExpenses.map((e: any) => (
                         <TableRow key={e.id}>
-                          <TableCell className="text-sm">{new Date(e.date).toLocaleDateString()}</TableCell>
+                          <TableCell className="text-sm whitespace-nowrap">{new Date(e.date).toLocaleDateString()}</TableCell>
                           <TableCell>
                             <Badge variant="outline" className="text-xs">{e.expense_type}</Badge>
                           </TableCell>
-                          <TableCell className="text-sm text-muted-foreground max-w-[260px] truncate">
-                            {e.description || "-"}
+                          <TableCell className="text-sm text-muted-foreground max-w-[300px] whitespace-pre-wrap break-words">
+                            {e.description || "—"}
                           </TableCell>
-                          <TableCell className="text-right font-semibold">₦{Number(e.amount).toLocaleString()}</TableCell>
+                          <TableCell className="text-right font-semibold whitespace-nowrap">₦{Number(e.amount).toLocaleString()}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{e.profiles?.name || "—"}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -1463,6 +1701,64 @@ const BatchDetailView = ({ batch, initialTab, onBack, managerMode = false }: Pro
           </div>
         </DialogContent>
       </Dialog>
+      {/* Mortality Photo Lightbox */}
+      <Dialog open={Boolean(mortalityLightboxUrl)} onOpenChange={() => setMortalityLightboxUrl(null)}>
+        <DialogContent className="max-w-3xl p-2">
+          <DialogHeader className="sr-only"><DialogTitle>Mortality Evidence Photo</DialogTitle></DialogHeader>
+          {mortalityLightboxUrl && (
+            <img src={mortalityLightboxUrl} alt="Mortality evidence full size" className="w-full max-h-[80dvh] object-contain rounded-lg" />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Mobile Floating Quick-Record Action Button */}
+      <div className="sm:hidden fixed bottom-20 right-4 z-40 flex flex-col items-end gap-2">
+        {fabOpen && (
+          <div className="flex flex-col items-end gap-2 mb-1 animate-in fade-in slide-in-from-bottom-2">
+            {isLayerChicken && (
+              <Button
+                size="sm"
+                className="rounded-full shadow-lg gap-1.5"
+                onClick={() => { setFabOpen(false); navigateDetailTab("eggs"); }}
+              >
+                <Egg className="h-3.5 w-3.5" /> Record Eggs
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="destructive"
+              className="rounded-full shadow-lg gap-1.5"
+              onClick={() => { setFabOpen(false); setShowAddMortality(true); }}
+            >
+              <Skull className="h-3.5 w-3.5" /> Record Mortality
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="rounded-full shadow-lg gap-1.5 border"
+              onClick={() => { setFabOpen(false); setShowAddExpense(true); }}
+            >
+              <DollarSign className="h-3.5 w-3.5" /> Add Expense
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="rounded-full shadow-lg gap-1.5 border"
+              onClick={() => { setFabOpen(false); setShowAddCare(true); }}
+            >
+              <ClipboardList className="h-3.5 w-3.5" /> Log Care
+            </Button>
+          </div>
+        )}
+        <Button
+          size="icon"
+          className="h-12 w-12 rounded-full shadow-xl"
+          onClick={() => setFabOpen((v) => !v)}
+          aria-label="Quick record actions"
+        >
+          {fabOpen ? <X className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
+        </Button>
+      </div>
     </div>
   );
 };

@@ -859,8 +859,62 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated, managerMo
           ) : rows.length === 0 ? (
             <p className="text-sm text-muted-foreground">No egg production recorded for this batch yet.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
+            <div className="space-y-3">
+              {/* Mobile Card List */}
+              <div className="space-y-2.5 md:hidden">
+                {pagedRows.map((r) => {
+                  const total = Number(r.crates || 0) * PIECES_PER_CRATE + Number(r.pieces || 0);
+                  const b = Number(r.birds_at_record || birds) || 0;
+                  const layRate = b > 0 ? `${((total / b) * 100).toFixed(1)}%` : "—";
+                  return (
+                    <div key={r.id} className="rounded-2xl bg-muted/40 border border-border/70 p-3 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-semibold">
+                            {r.crates} cr + {r.pieces} pcs <span className="text-xs font-normal text-muted-foreground">({total} eggs)</span>
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {new Date(r.date).toLocaleDateString("en-GB")} • Lay rate {layRate}
+                            {Number(r.cracked_pieces || 0) > 0 ? ` • ${r.cracked_pieces} cracked` : ""}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-sm font-bold">{r.egg_value != null ? money(r.egg_value) : "—"}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {r.price_per_crate != null && Number(r.price_per_crate) > 0 ? `${money(r.price_per_crate)}/cr` : "No price"}
+                          </p>
+                        </div>
+                      </div>
+                      {r.notes && (
+                        <p className="text-xs text-muted-foreground whitespace-pre-wrap break-words rounded-xl bg-background/60 border border-border/50 px-2.5 py-1.5">
+                          {r.notes}
+                        </p>
+                      )}
+                      {!managerMode && (
+                        <div className="flex items-center justify-end gap-2 pt-0.5">
+                          {!(r.price_per_crate != null && Number(r.price_per_crate) > 0) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2 text-xs text-amber-700 border-amber-500/40"
+                              onClick={() => { setFocusMissingRowId(r.id); setShowFixMissing(true); }}
+                            >
+                              Set price
+                            </Button>
+                          )}
+                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => deleteRow(r.id)}>
+                            <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Date</TableHead>
@@ -917,6 +971,7 @@ export default function BatchEggProductionTab({ batch, onBatchUpdated, managerMo
                   })}
                 </TableBody>
               </Table>
+              </div>
               <PaginationControls
                 currentPage={currentPage}
                 totalPages={totalPages}

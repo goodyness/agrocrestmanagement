@@ -15,11 +15,13 @@ import {
   Wheat,
   DollarSign,
   Calendar,
+  Scale,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useBranch } from "@/contexts/BranchContext";
 import RegisterBatchDialog from "./RegisterBatchDialog";
 import BatchDetailView from "./BatchDetailView";
+import BatchComparisonModal from "./BatchComparisonModal";
 import PaginationControls from "@/components/PaginationControls";
 import { usePagination } from "@/hooks/usePagination";
 import { getBatchDisplayName } from "@/lib/batchName";
@@ -70,6 +72,7 @@ const LivestockIntakeTab = () => {
   const [initialDetailTab, setInitialDetailTab] = useState<string | undefined>(undefined);
   const [editingBatch, setEditingBatch] = useState<any | null>(null);
   const [showRegister, setShowRegister] = useState(false);
+  const [showCompare, setShowCompare] = useState(false);
   const [speciesFilter, setSpeciesFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<BatchStatusFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -202,15 +205,28 @@ const LivestockIntakeTab = () => {
           </p>
         </div>
 
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => setShowRegister(true)}
-          className="inline-flex items-center gap-1.5 text-xs font-medium hover:text-primary shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Batch</span>
-        </Button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {batches.length >= 2 && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowCompare(true)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium rounded-full h-8 shrink-0"
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>Compare</span>
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setShowRegister(true)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium hover:text-primary shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Batch</span>
+          </Button>
+        </div>
       </div>
 
       {/* Search & Status Pill Tabs */}
@@ -526,6 +542,12 @@ const LivestockIntakeTab = () => {
           />
         </>
       )}
+
+      <BatchComparisonModal
+        open={showCompare}
+        onOpenChange={setShowCompare}
+        batches={batches}
+      />
 
       <RegisterBatchDialog
         open={showRegister}

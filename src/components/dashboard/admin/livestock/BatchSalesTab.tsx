@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,9 +11,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Plus, TrendingUp } from "lucide-react";
+import { Download, Plus, Search, TrendingUp } from "lucide-react";
 import PaginationControls from "@/components/PaginationControls";
 import { usePagination } from "@/hooks/usePagination";
+import { exportToCSV } from "@/lib/exportUtils";
+import { getBatchDisplayName } from "@/lib/batchName";
 
 interface Props { batch: any; onChange?: () => void }
 
@@ -69,6 +71,8 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
   const [saving, setSaving] = useState(false);
   const [costs, setCosts] = useState({ expenses: 0, purchase: 0 });
   const [isAdmin, setIsAdmin] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [paymentFilter, setPaymentFilter] = useState("all");
 
   const productOptions = getProductOptions(batch?.species, batch?.species_type);
   const firstOption = productOptions[0];
@@ -139,6 +143,46 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
   const totalCost = costs.expenses + costs.purchase;
   const netProfit = totalSales - totalCost;
   const recovery = totalCost > 0 ? Math.min(100, (totalSales / totalCost) * 100) : 0;
+
+  const filteredRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (paymentFilter !== "all" && (r.payment_status || "paid") !== paymentFilter) return false;
+      if (!q) return true;
+      return [r.product_name, r.notes, r.customers?.name, r.buyer, r.profiles?.name, r.sale_date]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [rows, searchQuery, paymentFilter]);
+
+  const { currentPage, totalPages, paginatedRange, goToPage, getPageNumbers } = usePagination({
+    totalItems: filteredRows.length,
+    itemsPerPage: 10,
+  });
+  const pagedRows = filteredRows.slice(paginatedRange.startIndex, paginatedRange.endIndex);
+
+  const handleExportCsv = () => {
+    if (!filteredRows.length) { toast.info("No sales to export"); return; }
+    exportToCSV(
+      filteredRows.map((r) => ({
+        Date: r.sale_date,
+        Product: r.product_name || "",
+        Description: r.notes || "",
+        Quantity: r.quantity,
+        Unit: r.unit || "",
+        "Unit Price (NGN)": Number(r.unit_price || 0),
+        "Total Amount (NGN)": Number(r.total_amount || 0),
+        "Amount Paid (NGN)": Number(r.amount_paid || 0),
+        "Payment Status": r.payment_status || "paid",
+        Customer: r.customers?.name || r.buyer || "Walk-in",
+        "Recorded By": r.profiles?.name || "",
+      })),
+      `batch_sales_${getBatchDisplayName(batch).replace(/\s+/g, "_")}`
+    );
+    toast.success("Batch sales exported to CSV");
+  };
 
   const qty = parseFloat(f.quantity) || 0;
   const price = parseFloat(f.unit_price) || 0;
@@ -242,21 +286,54 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
       </Card>
 
       <Card className="rounded-[22px] overflow-hidden">
-        <CardHeader className="px-3.5 sm:px-6 flex flex-row items-center justify-between pb-3">
+        <CardHeader className="px-3.5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3">
           <CardTitle className="text-sm">Sales — Total ₦{totalSales.toLocaleString()}</CardTitle>
-          {isAdmin ? (
-            <Button size="sm" className="rounded-xl h-8" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" /> Record Sale</Button>
-          ) : (
-            <span className="text-xs text-muted-foreground">Recorded by farm admin</span>
-          )}
+          <div className="flex items-center gap-2 flex-wrap">
+            {rows.length > 0 && (
+              <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs" onClick={handleExportCsv}>
+                <Download className="h-3.5 w-3.5 mr-1" /> CSV
+              </Button>
+            )}
+            {isAdmin ? (
+              <Button size="sm" className="rounded-xl h-8" onClick={() => setOpen(true)}><Plus className="h-4 w-4 mr-1" /> Record Sale</Button>
+            ) : (
+              <span className="text-xs text-muted-foreground">Recorded by farm admin</span>
+            )}
+          </div>
         </CardHeader>
         <CardContent className="px-3 sm:px-6 pb-4 space-y-3">
-          {rows.length === 0 ? (
-            <p className="text-xs text-muted-foreground py-6 text-center">No sales recorded yet</p>
+          {rows.length > 0 && (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                <Input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search product, description, buyer..."
+                  className="h-9 pl-8 rounded-xl text-xs"
+                />
+              </div>
+              <Select value={paymentFilter} onValueChange={setPaymentFilter}>
+                <SelectTrigger className="h-9 w-full sm:w-36 rounded-xl text-xs">
+                  <SelectValue placeholder="Payment" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All payments</SelectItem>
+                  <SelectItem value="paid">Paid</SelectItem>
+                  <SelectItem value="partial">Partial</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {filteredRows.length === 0 ? (
+            <p className="text-xs text-muted-foreground py-6 text-center">
+              {rows.length === 0 ? "No sales recorded yet" : "No sales match your filter"}
+            </p>
           ) : (
             <>
               <div className="space-y-2.5 md:hidden">
-                {rows.map((r) => (
+                {pagedRows.map((r) => (
                   <div key={r.id} className="rounded-2xl bg-muted/40 border border-border/70 p-3 space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -267,6 +344,11 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
                       </div>
                       <span className="text-sm font-bold">₦{Number(r.total_amount).toLocaleString()}</span>
                     </div>
+                    {r.notes && (
+                      <p className="text-xs text-muted-foreground whitespace-pre-wrap break-words rounded-xl bg-background/60 border border-border/50 px-2.5 py-1.5">
+                        {r.notes}
+                      </p>
+                    )}
                     <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                       <span>{r.customers?.name || r.buyer || "Walk-in"} • {r.profiles?.name || "—"}</span>
                       <Badge variant={r.payment_status === "paid" ? "default" : "secondary"} className="text-[10px] rounded-full capitalize">
@@ -283,6 +365,7 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
                     <TableRow>
                       <TableHead>Date</TableHead>
                       <TableHead>Product</TableHead>
+                      <TableHead>Description</TableHead>
                       <TableHead>Qty</TableHead>
                       <TableHead>Unit ₦</TableHead>
                       <TableHead>Total ₦</TableHead>
@@ -292,10 +375,13 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.map((r) => (
+                    {pagedRows.map((r) => (
                       <TableRow key={r.id}>
-                        <TableCell className="text-xs">{r.sale_date}</TableCell>
-                        <TableCell className="text-xs">{r.product_name || "—"}</TableCell>
+                        <TableCell className="text-xs whitespace-nowrap">{r.sale_date}</TableCell>
+                        <TableCell className="text-xs font-medium">{r.product_name || "—"}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground max-w-[240px] whitespace-pre-wrap break-words">
+                          {r.notes || "—"}
+                        </TableCell>
                         <TableCell>{r.quantity} {r.unit || ""}</TableCell>
                         <TableCell>{Number(r.unit_price).toLocaleString()}</TableCell>
                         <TableCell className="font-medium">{Number(r.total_amount).toLocaleString()}</TableCell>
@@ -311,6 +397,12 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
                   </TableBody>
                 </Table>
               </div>
+              <PaginationControls
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={goToPage}
+                getPageNumbers={getPageNumbers}
+              />
             </>
           )}
         </CardContent>
@@ -382,7 +474,16 @@ export default function BatchSalesTab({ batch, onChange }: Props) {
               )}
             </div>
 
-            <div className="space-y-1"><Label>Notes</Label><Textarea rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={500} /></div>
+            <div className="space-y-1">
+              <Label>Description / Notes</Label>
+              <Textarea
+                rows={2}
+                value={f.notes}
+                onChange={(e) => setF({ ...f, notes: e.target.value })}
+                maxLength={500}
+                placeholder="Optional sale description or notes..."
+              />
+            </div>
 
             {selected.isAnimal && (
               <div className="space-y-2">

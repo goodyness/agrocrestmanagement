@@ -9,11 +9,12 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Edit2, Phone, Mail, MapPin, Users, ShoppingBag, TrendingUp, Upload, Loader2, Trash2 } from "lucide-react";
+import { Plus, Edit2, Phone, Mail, MapPin, Users, ShoppingBag, TrendingUp, Upload, Loader2, Trash2, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useBranch } from "@/contexts/BranchContext";
 import { outstanding } from "@/lib/batchTools";
 import { customerEmailSchema } from "@/lib/customerEmail";
+import { buildCustomerBalanceWhatsAppText, buildWhatsAppUrl } from "@/lib/whatsappShare";
 
 interface Customer {
   id: string;
@@ -661,7 +662,25 @@ const CustomersTab = () => {
             {selectedCustomer && unpaidSales.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 p-3">
                 <p className="text-sm"><b>{unpaidSales.length}</b> unpaid purchase(s) · <b>₦{unpaidTotal.toLocaleString()}</b> outstanding</p>
-                <Button size="sm" disabled={reminding !== null || savingEmail} onClick={sendReminder}>{reminding ? <Loader2 className="h-4 w-4 mr-2 animate-spin"/> : <Mail className="h-4 w-4 mr-2"/>}Send one reminder for all</Button>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
+                    onClick={() => {
+                      const msg = buildCustomerBalanceWhatsAppText({
+                        customerName: selectedCustomer.name,
+                        balance: unpaidTotal,
+                        totalPurchases: selectedCustomer.total_purchases || unpaidTotal,
+                        totalPaid: selectedCustomer.total_paid || 0,
+                      });
+                      window.open(buildWhatsAppUrl(msg, selectedCustomer.phone), "_blank", "noopener,noreferrer");
+                    }}
+                  >
+                    <MessageCircle className="h-4 w-4 mr-1.5" /> WhatsApp
+                  </Button>
+                  <Button size="sm" disabled={reminding !== null || savingEmail} onClick={sendReminder}>{reminding ? <Loader2 className="h-4 w-4 mr-2 animate-spin"/> : <Mail className="h-4 w-4 mr-2"/>}Send one reminder for all</Button>
+                </div>
               </div>
             )}
           </CardHeader>

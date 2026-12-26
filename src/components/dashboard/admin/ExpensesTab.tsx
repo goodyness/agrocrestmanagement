@@ -260,7 +260,9 @@ const ExpensesTab = () => {
                       <span className="text-sm font-bold shrink-0">₦{Number(record.amount).toLocaleString()}</span>
                     </div>
                     {record.description && (
-                      <p className="text-xs text-muted-foreground line-clamp-2">{record.description}</p>
+                      <p className="text-xs text-muted-foreground whitespace-pre-wrap break-words rounded-xl bg-background/60 border border-border/50 px-2.5 py-1.5">
+                        {record.description}
+                      </p>
                     )}
                     {record.batch_id ? (
                       <Badge variant="outline" className="text-[10px] rounded-full bg-primary/5 border-primary/20 text-primary">
@@ -290,7 +292,7 @@ const ExpensesTab = () => {
                       <TableRow key={record.id}>
                         <TableCell>{format(new Date(record.date), "MMM dd, yyyy")}</TableCell>
                         <TableCell className="font-medium">{record.expense_type}</TableCell>
-                        <TableCell className="max-w-xs truncate">{record.description || "-"}</TableCell>
+                        <TableCell className="max-w-sm whitespace-pre-wrap break-words text-xs text-muted-foreground">{record.description || "—"}</TableCell>
                         <TableCell>
                           {record.batch_id ? (
                             <Badge variant="outline" className="text-xs bg-primary/5 border-primary/20 text-primary">
