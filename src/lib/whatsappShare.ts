@@ -115,3 +115,23 @@ export function buildShopOrderSupportWhatsAppText(params: {
     `Total: ${params.totalFormatted} · Payment: ${params.paymentStatus} · Status: ${params.status}`,
   ].join("\n");
 }
+
+export function buildWorkerShiftWhatsAppText(params: {
+  workerName: string;
+  todayCrates: number;
+  todayPieces: number;
+  todayMortality: number;
+  todaySales: number;
+  weekCrates: number;
+}): string {
+  return [
+    `*Agrocrest Farm — Shift Report*`,
+    `Staff: ${params.workerName}`,
+    `Date: ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`,
+    ``,
+    `Eggs Today: ${params.todayCrates} crates, ${params.todayPieces} pcs`,
+    `Mortality Today: ${params.todayMortality}`,
+    `Sales Today: ₦${Math.round(params.todaySales).toLocaleString()}`,
+    `7-Day Eggs: ${params.weekCrates} crates`,
+  ].join("\n");
+}

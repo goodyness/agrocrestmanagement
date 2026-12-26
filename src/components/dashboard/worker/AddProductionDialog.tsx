@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -11,6 +11,7 @@ import { TrendingUp, AlertTriangle, Egg } from "lucide-react";
 import { toast } from "sonner";
 import { logActivity } from "@/lib/activityLogger";
 import { useBranch } from "@/contexts/BranchContext";
+import { clearFormDraft, loadFormDraft, saveFormDraft } from "@/lib/formDraft";
 
 interface AddProductionDialogProps {
   onSuccess: () => void;
@@ -27,13 +28,39 @@ export const CRACK_REASONS = [
   "Other",
 ];
 
+const PROD_DRAFT_KEY = "agrocrest_draft_worker_production";
+
 const AddProductionDialog = ({ onSuccess }: AddProductionDialogProps) => {
+  const initialDraft = loadFormDraft(PROD_DRAFT_KEY, {
+    eggType: "good" as "good" | "cracked",
+    crates: "0",
+    pieces: "0",
+    comment: "",
+    crackReason: "",
+    crackDetail: "",
+  });
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [eggType, setEggType] = useState<"good" | "cracked">("good");
-  const [crackReason, setCrackReason] = useState("");
-  const [crackDetail, setCrackDetail] = useState("");
+  const [eggType, setEggType] = useState<"good" | "cracked">(initialDraft.eggType);
+  const [cratesInput, setCratesInput] = useState(initialDraft.crates);
+  const [piecesInput, setPiecesInput] = useState(initialDraft.pieces);
+  const [commentInput, setCommentInput] = useState(initialDraft.comment);
+  const [crackReason, setCrackReason] = useState(initialDraft.crackReason);
+  const [crackDetail, setCrackDetail] = useState(initialDraft.crackDetail);
   const { currentBranchId } = useBranch();
+
+  useEffect(() => {
+    if (cratesInput !== "0" || piecesInput !== "0" || commentInput || crackReason || crackDetail) {
+      saveFormDraft(PROD_DRAFT_KEY, {
+        eggType,
+        crates: cratesInput,
+        pieces: piecesInput,
+        comment: commentInput,
+        crackReason,
+        crackDetail,
+      });
+    }
+  }, [eggType, cratesInput, piecesInput, commentInput, crackReason, crackDetail]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -84,8 +111,12 @@ const AddProductionDialog = ({ onSuccess }: AddProductionDialogProps) => {
         crates, pieces, total_eggs: crates * 30 + pieces, egg_type: eggType, crack_reason: finalCrackReason,
       }, branchId);
       toast.success(eggType === "cracked" ? "Cracked eggs recorded" : "Production recorded successfully");
+      clearFormDraft(PROD_DRAFT_KEY);
       setOpen(false);
       setEggType("good");
+      setCratesInput("0");
+      setPiecesInput("0");
+      setCommentInput("");
       setCrackReason("");
       setCrackDetail("");
       onSuccess();
@@ -136,11 +167,11 @@ const AddProductionDialog = ({ onSuccess }: AddProductionDialogProps) => {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="crates">Crates</Label>
-              <Input id="crates" name="crates" type="number" min="0" placeholder="0" defaultValue="0" />
+              <Input id="crates" name="crates" type="number" min="0" placeholder="0" value={cratesInput} onChange={(e) => setCratesInput(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="pieces">Pieces</Label>
-              <Input id="pieces" name="pieces" type="number" min="0" placeholder="0" defaultValue="0" />
+              <Input id="pieces" name="pieces" type="number" min="0" placeholder="0" value={piecesInput} onChange={(e) => setPiecesInput(e.target.value)} />
             </div>
           </div>
 
@@ -170,7 +201,7 @@ const AddProductionDialog = ({ onSuccess }: AddProductionDialogProps) => {
 
           <div className="space-y-2">
             <Label htmlFor="comment">Comment (Optional)</Label>
-            <Textarea id="comment" name="comment" placeholder="Any notes..." />
+            <Textarea id="comment" name="comment" placeholder="Any notes..." value={commentInput} onChange={(e) => setCommentInput(e.target.value)} />
           </div>
 
           <Button type="submit" className="w-full" disabled={loading}>

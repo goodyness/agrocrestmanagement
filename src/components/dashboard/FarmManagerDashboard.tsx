@@ -16,6 +16,8 @@ import ManagerReportsPage, { type ManagerReportRow } from './manager/ManagerRepo
 import LoyaltyScannerPanel from './loyalty/LoyaltyScannerPanel';
 import ManagerEggCalculatorPage from './manager/ManagerEggCalculatorPage';
 import ManagerMyBatchPage from './manager/ManagerMyBatchPage';
+import ThemeToggle from '@/components/ThemeToggle';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import {
   ManagerExpensesPage,
   ManagerMortalityPage,
@@ -114,6 +116,7 @@ export default function FarmManagerDashboard({ user }: { user: User | null }) {
             </div>
           </div>
           <div className="flex items-center gap-1">
+            <ThemeToggle />
             <Button size="icon" variant="ghost" title="Refresh" aria-label="Refresh" onClick={() => { access.refetch(); reports.refetch(); records.refetch(); }}>
               <RefreshCw className="h-4 w-4" />
             </Button>

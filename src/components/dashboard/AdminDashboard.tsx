@@ -11,6 +11,7 @@ import AdminSidebar, { AdminTabKey } from "./admin/AdminSidebar";
 import { BranchSelector } from "./BranchSelector";
 import { useBranch } from "@/contexts/BranchContext";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import ThemeToggle from "@/components/ThemeToggle";
 import AdminQuickJumpDialog from "./admin/AdminQuickJumpDialog";
 
 const PartnersTab = lazy(() => import("./admin/PartnersTab"));
@@ -196,6 +197,7 @@ const AdminDashboard = ({ user }: AdminDashboardProps) => {
                 <div className="max-w-[130px] sm:max-w-none">
                   <BranchSelector />
                 </div>
+                <ThemeToggle />
                 <Button
                   variant="ghost"
                   size="icon"

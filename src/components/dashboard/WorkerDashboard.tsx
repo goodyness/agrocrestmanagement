@@ -11,8 +11,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   LogOut, Sprout, Plus, TrendingUp, AlertCircle, Package, UserCircle, 
   Egg, ShoppingCart, Skull, BarChart3, ClipboardCheck, Landmark, Wallet,
-  Calendar, Clock, Filter, QrCode
+  Calendar, Clock, Filter, QrCode, MessageCircle
 } from "lucide-react";
+import ThemeToggle from "@/components/ThemeToggle";
+import { buildWhatsAppUrl, buildWorkerShiftWhatsAppText } from "@/lib/whatsappShare";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import AddMortalityDialog from "./worker/AddMortalityDialog";
@@ -190,7 +192,27 @@ const WorkerDashboard = ({ user }: WorkerDashboardProps) => {
                 <p className="text-sm text-muted-foreground">Welcome, {userProfile?.name || "Worker"}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
+                onClick={() => {
+                  const msg = buildWorkerShiftWhatsAppText({
+                    workerName: userProfile?.name || "Worker",
+                    todayCrates: todayProduction.crates,
+                    todayPieces: todayProduction.pieces,
+                    todayMortality,
+                    todaySales,
+                    weekCrates: weekProduction.crates,
+                  });
+                  window.open(buildWhatsAppUrl(msg), "_blank", "noopener,noreferrer");
+                }}
+              >
+                <MessageCircle className="h-4 w-4 sm:mr-1" />
+                <span className="hidden sm:inline">Shift Report</span>
+              </Button>
+              <ThemeToggle />
               <Button variant="ghost" size="sm" onClick={() => navigate("/profile")}>
                 <UserCircle className="h-4 w-4 sm:mr-1" />
                 <span className="hidden sm:inline">Profile</span>

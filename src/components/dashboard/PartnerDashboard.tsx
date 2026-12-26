@@ -11,9 +11,13 @@ import {
 } from "@/components/ui/sidebar";
 import {
   LogOut, Handshake, LayoutDashboard, Sprout, Eye, TrendingUp,
-  Wallet, Users as UsersIcon, Skull, Package, QrCode, Egg,
+  Wallet, Users as UsersIcon, Skull, Package, QrCode, Egg, Download,
 } from "lucide-react";
 import { toast } from "sonner";
+import ThemeToggle from "@/components/ThemeToggle";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import { exportToCSV } from "@/lib/exportUtils";
+import { getBatchDisplayName } from "@/lib/batchName";
 import BatchDetailView from "./admin/livestock/BatchDetailView";
 import PartnerOnboardingDialog from "./partner/PartnerOnboardingDialog";
 import BatchAcceptanceDialog from "./partner/BatchAcceptanceDialog";
@@ -181,13 +185,43 @@ const PartnerDashboard = ({ user }: Props) => {
                   <p className="text-[11px] text-muted-foreground truncate">Welcome, {name}</p>
                 </div>
               </div>
-              <Button variant="ghost" size="sm" onClick={handleSignOut}>
-                <LogOut className="h-4 w-4 sm:mr-1" /> <span className="hidden sm:inline">Sign Out</span>
-              </Button>
+              <div className="flex items-center gap-1.5">
+                {links.length > 0 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs rounded-full"
+                    onClick={() => {
+                      exportToCSV(
+                        links.map((l: any) => ({
+                          Batch: getBatchDisplayName(l.livestock_batches),
+                          Species: l.livestock_batches?.species_type || l.livestock_batches?.species || "",
+                          "Current Count": l.livestock_batches?.current_quantity ?? 0,
+                          "Initial Count": l.livestock_batches?.quantity ?? 0,
+                          "Age (wks)": l.livestock_batches?.age_weeks ?? 0,
+                          "Ownership (%)": l.share_percentage ?? 0,
+                          "Invested (NGN)": Number(l.investment_amount || 0),
+                          Status: l.livestock_batches?.is_active ? "Active" : "Closed",
+                        })),
+                        "partner_batches_summary"
+                      );
+                      toast.success("Partner batch summary exported to CSV");
+                    }}
+                  >
+                    <Download className="h-3.5 w-3.5 sm:mr-1" />
+                    <span className="hidden sm:inline">Export CSV</span>
+                  </Button>
+                )}
+                <ThemeToggle />
+                <Button variant="ghost" size="sm" onClick={handleSignOut}>
+                  <LogOut className="h-4 w-4 sm:mr-1" /> <span className="hidden sm:inline">Sign Out</span>
+                </Button>
+              </div>
             </div>
           </header>
 
           <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6">
+            <ErrorBoundary sectionName="Partner Portal" resetKey={`${section}-${selectedBatch?.id || ""}`}>
             {selectedBatch ? (
               <BatchDetailView batch={selectedBatch} onBack={() => { setSelectedBatch(null); load(); }} />
             ) : loading ? (
@@ -447,6 +481,7 @@ const PartnerDashboard = ({ user }: Props) => {
                 )}
               </div>
             )}
+            </ErrorBoundary>
           </main>
         </div>
       </div>

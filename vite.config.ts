@@ -37,6 +37,26 @@ export default defineConfig(({ mode }) => ({
             type: "image/svg+xml",
             purpose: "any maskable"
           }
+        ],
+        shortcuts: [
+          {
+            name: "Farm Dashboard",
+            short_name: "Dashboard",
+            url: "/dashboard",
+            description: "Open your Agrocrest Farm dashboard"
+          },
+          {
+            name: "Farm Shop",
+            short_name: "Shop",
+            url: "/shop",
+            description: "Browse fresh eggs and livestock"
+          },
+          {
+            name: "AgroCrest Rewards",
+            short_name: "Rewards",
+            url: "/rewards",
+            description: "Check loyalty stamps and rewards"
+          }
         ]
       },
       workbox: {
