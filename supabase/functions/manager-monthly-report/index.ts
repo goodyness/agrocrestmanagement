@@ -36,7 +36,7 @@ function prepReminderMonth(onboardedAt: string, now: Date): string | null {
 
 function reportWindowStart(reportMonth: string): Date {
   const [y, m] = reportMonth.split('-').map(Number);
-  return new Date(Date.UTC(y, m, 0, 0, 0, 0, 0));
+  return new Date(Date.UTC(y, m, 1, 0, 0, 0, 0));
 }
 
 function requiredReportMonth(onboardedAt: string, now: Date): string | null {
@@ -44,15 +44,10 @@ function requiredReportMonth(onboardedAt: string, now: Date): string | null {
   if (!Number.isFinite(onboardMs)) return null;
   const y = now.getUTCFullYear();
   const m = now.getUTCMonth();
-  const d = now.getUTCDate();
-  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  if (d === lastDay) {
-    const start = Date.UTC(y, m, d, 0, 0, 0, 0);
-    return onboardMs < start ? `${y}-${String(m + 1).padStart(2, '0')}` : null;
-  }
-  const prevLast = new Date(Date.UTC(y, m, 0, 0, 0, 0, 0));
-  if (onboardMs < prevLast.getTime()) {
-    return `${prevLast.getUTCFullYear()}-${String(prevLast.getUTCMonth() + 1).padStart(2, '0')}`;
+  const currentMonthStart = Date.UTC(y, m, 1, 0, 0, 0, 0);
+  if (onboardMs < currentMonthStart) {
+    const prevMonth = new Date(Date.UTC(y, m - 1, 1, 0, 0, 0, 0));
+    return `${prevMonth.getUTCFullYear()}-${String(prevMonth.getUTCMonth() + 1).padStart(2, '0')}`;
   }
   return null;
 }
@@ -96,7 +91,7 @@ function buildManagerReminderEmail(managerName: string, reportMonth: string, isT
     `Your ${monthLabel} report is due`,
     'Monthly Manager Report',
     `<p style="margin-top:0">Hello <b>${esc(managerName)}</b>,</p>
-    <p>It is the end of <b>${esc(monthLabel)} (${days} days)</b>. Please submit your monthly report <b>tonight (month-end night)</b> once the day's final crates produced and sales are tallied.</p>
+    <p><b>${esc(monthLabel)} (${days} days)</b> has closed. Please submit your monthly report now that all crates produced and sales for ${esc(monthLabel)} are finalized.</p>
     <div style="background:#f4f8f5;border:1px solid #dce7df;border-radius:8px;padding:16px;margin:16px 0">
       <p style="margin:0 0 8px;font-weight:bold;color:#1f5130">Required report fields:</p>
       <ul style="margin:0;padding-left:20px">

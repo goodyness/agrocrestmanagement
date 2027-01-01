@@ -113,44 +113,37 @@ export function prepReminderMonth(onboardedAt: string, now: Date = new Date()): 
   return null;
 }
 
-/** UTC midnight of the last day of YYYY-MM (when the end-of-month report window opens). */
+/** UTC midnight of the 1st day of the month following YYYY-MM (when the monthly report restriction opens). */
 export function reportWindowStart(reportMonth: string): Date {
   if (!MONTH_RE.test(reportMonth)) throw new Error(`Invalid report month: ${reportMonth}`);
   const [y, m] = reportMonth.split('-').map(Number);
-  // Day 0 of month m (0-indexed next month) is the last day of month m (1-indexed)
-  return new Date(Date.UTC(y, m, 0, 0, 0, 0, 0));
+  // Month `m` (1-indexed) in Date.UTC (0-indexed) is the 1st day of the next month
+  return new Date(Date.UTC(y, m, 1, 0, 0, 0, 0));
 }
 
-/** Returns YYYY-MM of the report currently required for a manager, or null if none is due yet. */
+/**
+ * Returns YYYY-MM of the previous calendar month when the 1st day of the next month has arrived
+ * and the manager was onboarded before the 1st of the current month; otherwise null.
+ */
 export function requiredReportMonth(onboardedAt: string, now: Date = new Date()): string | null {
   const onboardMs = Date.parse(onboardedAt);
   if (!Number.isFinite(onboardMs)) return null;
 
   const y = now.getUTCFullYear();
   const m = now.getUTCMonth(); // 0-indexed
-  const d = now.getUTCDate();
-  const lastDayOfCurrentMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const currentMonthStart = Date.UTC(y, m, 1, 0, 0, 0, 0);
 
-  if (d === lastDayOfCurrentMonth) {
-    const windowStart = Date.UTC(y, m, d, 0, 0, 0, 0);
-    if (onboardMs < windowStart) {
-      return `${y}-${String(m + 1).padStart(2, '0')}`;
-    }
-    return null;
-  }
-
-  // Otherwise check previous calendar month
-  const prevLastDay = new Date(Date.UTC(y, m, 0, 0, 0, 0, 0));
-  if (onboardMs < prevLastDay.getTime()) {
-    const py = prevLastDay.getUTCFullYear();
-    const pm = prevLastDay.getUTCMonth() + 1;
+  if (onboardMs < currentMonthStart) {
+    const prevMonthDate = new Date(Date.UTC(y, m - 1, 1, 0, 0, 0, 0));
+    const py = prevMonthDate.getUTCFullYear();
+    const pm = prevMonthDate.getUTCMonth() + 1;
     return `${py}-${String(pm).padStart(2, '0')}`;
   }
 
   return null;
 }
 
-/** 5-day grace deadline from end-of-month window start (or from admin resume timestamp if later). */
+/** 5-day grace deadline from the 1st of the next month (or from admin resume timestamp if later). */
 export function reportDeadline(reportMonth: string, resumedAt?: string | null): Date {
   const startMs = reportWindowStart(reportMonth).getTime();
   const resumeMs = resumedAt ? Date.parse(resumedAt) : Number.NaN;

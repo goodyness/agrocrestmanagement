@@ -13,17 +13,17 @@ import {
 } from './managerMonthlyReport';
 
 describe('Manager monthly report rules', () => {
-  test('requires current month on the last day of the month for managers onboarded earlier', () => {
-    const due = requiredReportMonth('2026-11-05T10:00:00Z', new Date('2026-11-30T08:00:00Z'));
-    expect(due).toBe('2026-11');
-  });
-
-  test('does not immediately block a manager onboarded on the last day of the month', () => {
-    const due = requiredReportMonth('2026-11-30T08:00:00Z', new Date('2026-11-30T15:00:00Z'));
+  test('does not require current month on the last day of the month (waits until 1st of next month)', () => {
+    const due = requiredReportMonth('2026-11-05T10:00:00Z', new Date('2026-11-30T23:59:59Z'));
     expect(due).toBeNull();
   });
 
-  test('requires previous month during the next month for managers onboarded before previous month end', () => {
+  test('requires previous month starting on the 1st day of the next month', () => {
+    const due = requiredReportMonth('2026-11-05T10:00:00Z', new Date('2026-12-01T00:00:00Z'));
+    expect(due).toBe('2026-11');
+  });
+
+  test('requires previous month during the next month for managers onboarded before the 1st', () => {
     const due = requiredReportMonth('2026-10-15T12:00:00Z', new Date('2026-11-03T09:00:00Z'));
     expect(due).toBe('2026-10');
   });
@@ -34,19 +34,20 @@ describe('Manager monthly report rules', () => {
   });
 
   test('handles February in non-leap and leap years accurately', () => {
-    expect(requiredReportMonth('2026-02-01T00:00:00Z', new Date('2026-02-28T07:00:00Z'))).toBe('2026-02');
-    expect(requiredReportMonth('2028-02-01T00:00:00Z', new Date('2028-02-28T07:00:00Z'))).toBeNull();
-    expect(requiredReportMonth('2028-01-15T00:00:00Z', new Date('2028-02-28T07:00:00Z'))).toBe('2028-01');
-    expect(requiredReportMonth('2028-02-01T00:00:00Z', new Date('2028-02-29T07:00:00Z'))).toBe('2028-02');
+    expect(requiredReportMonth('2026-02-01T00:00:00Z', new Date('2026-02-28T23:00:00Z'))).toBeNull();
+    expect(requiredReportMonth('2026-02-01T00:00:00Z', new Date('2026-03-01T00:00:00Z'))).toBe('2026-02');
+    expect(requiredReportMonth('2028-02-01T00:00:00Z', new Date('2028-02-29T23:00:00Z'))).toBeNull();
+    expect(requiredReportMonth('2028-01-15T00:00:00Z', new Date('2028-02-29T07:00:00Z'))).toBe('2028-01');
+    expect(requiredReportMonth('2028-02-01T00:00:00Z', new Date('2028-03-01T00:00:00Z'))).toBe('2028-02');
   });
 
-  test('enforces a 5-day grace window before auto-pause', () => {
-    expect(reportWindowStart('2026-11').toISOString()).toBe('2026-11-30T00:00:00.000Z');
-    expect(reportDeadline('2026-11').toISOString()).toBe('2026-12-05T00:00:00.000Z');
-    expect(isReportPastDeadline('2026-11', new Date('2026-12-04T23:59:59Z'))).toBe(false);
-    expect(daysRemainingForReport('2026-11', new Date('2026-12-03T12:00:00Z'))).toBe(2);
-    expect(isReportPastDeadline('2026-11', new Date('2026-12-05T00:00:00Z'))).toBe(true);
-    expect(daysRemainingForReport('2026-11', new Date('2026-12-05T00:00:00Z'))).toBe(0);
+  test('enforces a 5-day grace window starting on the 1st of the next month before auto-pause', () => {
+    expect(reportWindowStart('2026-11').toISOString()).toBe('2026-12-01T00:00:00.000Z');
+    expect(reportDeadline('2026-11').toISOString()).toBe('2026-12-06T00:00:00.000Z');
+    expect(isReportPastDeadline('2026-11', new Date('2026-12-05T23:59:59Z'))).toBe(false);
+    expect(daysRemainingForReport('2026-11', new Date('2026-12-04T12:00:00Z'))).toBe(2);
+    expect(isReportPastDeadline('2026-11', new Date('2026-12-06T00:00:00Z'))).toBe(true);
+    expect(daysRemainingForReport('2026-11', new Date('2026-12-06T00:00:00Z'))).toBe(0);
   });
 
   test('resets 5-day auto-pause clock from admin resume timestamp', () => {
